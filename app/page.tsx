@@ -1809,7 +1809,7 @@ function LoginView() {
               Don&apos;t have an account?{" "}
               <a className="lnk" href="#register">Register here</a>
             </p>
-            <p className="prev-note">Preview: your details stay in this browser and are never sent anywhere.</p>
+            <p className="prev-note">Preview: your account is stored on this development server. Passwords are kept only as a secure hash.</p>
           </div>
         </div>
       </div>
@@ -1941,7 +1941,7 @@ function RegisterView() {
             <div className="rs" data-rs="3" id="rs3" hidden />
             <div className="rs" data-rs="4" id="rs4" hidden />
             <div className="rs" data-rs="5" id="rs5" hidden />
-            <p className="prev-note">Preview: your details stay in this browser and are never sent anywhere.</p>
+            <p className="prev-note">Preview: your account is stored on this development server. Passwords are kept only as a secure hash.</p>
           </div>
         </div>
       </div>
@@ -2013,7 +2013,7 @@ function SiteFooter() {
           </p>
           <div className="row">
             <span>
-              © 2026 Le-Insure · Innovation concept by Group 4, KIKD 2026, Vocational School, Universitas Indonesia. Preview site; forms do not send data.
+              © 2026 Le-Insure · Innovation concept by Group 4, KIKD 2026, Vocational School, Universitas Indonesia. Preview site; only sign-in and LE-DOCS are connected to a server.
             </span>
           </div>
         </div>

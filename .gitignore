@@ -39,3 +39,10 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Le-Insure backend
+!.env.example
+/db/generated/
+/db/*.db
+/db/*.db-journal
+/storage/

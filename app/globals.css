@@ -2209,3 +2209,20 @@ h2 { font-size: clamp(32px, 3.4vw, 40px); }
   :root:not([data-theme="dark"]) .ab-rail button.on i { background: #F7EFE6; }
 
 }
+
+/* ---------- 9. LE-DOCS guided upload (frame per document type) ---------- */
+.dt-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.dt-opt { display: flex; gap: 12px; align-items: center; padding: 12px; border: 1.5px solid var(--card-line); border-radius: var(--r-card);
+  background: var(--card); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.dt-opt:hover, .dt-opt:focus-visible { background: var(--surface); }
+.dt-opt b { display: block; font-size: 14px; }
+.dt-opt small { display: block; font-size: 12.5px; color: var(--muted); }
+.cap { position: relative; width: 100%; aspect-ratio: 4 / 3; overflow: hidden; border-radius: var(--r-card); background: #24090F; }
+.cap video, .cap img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+/* everything outside the frame is dimmed, so the document's shape is obvious */
+.cap-frame { position: absolute; left: 7%; top: 7%; width: 86%; height: 86%; border: 2px solid #F7EFE6; border-radius: 6px;
+  box-shadow: 0 0 0 9999px rgba(36, 9, 15, .55); }
+.cap-frame span { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); white-space: nowrap; padding: 4px 10px;
+  border-radius: 6px; background: rgba(36, 9, 15, .75); color: #F7EFE6; font: 600 12px/1.4 var(--body); }
+.cap-off { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 24px; text-align: center; color: #F5E8E1; font-size: 14px; }
+@media (max-width: 560px) { .dt-grid { grid-template-columns: 1fr; } }

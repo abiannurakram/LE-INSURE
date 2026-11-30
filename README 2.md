@@ -26,3 +26,17 @@ le-insure/
 2. Setelah lingkup disepakati, buat aplikasi Next.js di folder ini (lihat `product/_general/tech-stack.md`).
 3. Salin `.env.example` ke `.env`.
 4. Kerjakan satu fitur per prompt. Contoh prompt ada di `project/prompt-log.md`.
+
+## Menjalankan aplikasi (backend: login + LE-DOCS)
+
+1. `npm install` (otomatis menjalankan `prisma generate`).
+2. Salin `.env.example` menjadi `.env`, lalu isi `JWT_SECRET` dan `DOCS_ENC_KEY` (perintah pembuatnya ada di file tersebut).
+3. `npx prisma migrate dev` untuk membuat database SQLite di `db/dev.db`.
+4. `npm run dev`, lalu buka http://localhost:3000.
+5. `npm run test` menjalankan uji unit LE-DOCS.
+
+Catatan:
+- Selama vendor OTP belum dipilih, `OTP_PREVIEW="true"` menampilkan kode OTP di layar dan di log server.
+- Berkas LE-DOCS disimpan terenkripsi (AES-256-GCM) di `storage/docs/`. Data bahasa OCR diunduh sekali ke `storage/ocr/` saat foto dokumen pertama diperiksa (butuh internet).
+- Kamera untuk foto dokumen hanya berjalan di `localhost` atau HTTPS (aturan browser).
+- Fitur selain login dan LE-DOCS masih simulasi di browser.
