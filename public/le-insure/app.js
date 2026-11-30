@@ -956,45 +956,13 @@ const FEATS=[
   price:['Legacy setup package (platform fee)','Rp250,000'],note:'LE-LEGACY does not replace a will. A will follows the Civil Code, the Compilation of Islamic Law or customary law, and a will in deed form is made before a notary. The notary\'s fee is paid directly to the notary.'}];
 (function(){
   const g=$('#svsGrid');
-  g.innerHTML=STAGES.map((st,k)=>`<div class="stage"><div class="stage-h"><span class="no">0${k+1}</span><h3>${st[0]}</h3><p>${st[1]}</p><p class="sd">${st[2]}</p></div><div class="stage-cards">${FEATS.filter(f=>f.st===k).map(f=>`<button class="fc rv pre${f.big?' big':''}" data-feat="${f.id}" aria-haspopup="dialog"><span class="ic"><svg width="24" height="24"><use href="#${f.ic}"/></svg></span><b>${f.n}</b><small>${f.s}</small><span class="ft"><span class="pill ${f.ph.startsWith('Phase 2')?'soon':'live'}">${f.tag||f.ph.split(' · ')[0]}</span><span class="more">View details<i></i></span></span>${f.big?`<span class="fx">${f.big.map(x=>`<span>${x}</span>`).join('')}</span>`:''}</button>`).join('')}${k===2?'<p class="also">LE-DOCS also helps here: your family can find the documents you stored.</p>':''}</div></div>`).join('');
+  g.innerHTML=STAGES.map((st,k)=>`<div class="stage"><div class="stage-h"><span class="no">0${k+1}</span><h3>${st[0]}</h3><p>${st[1]}</p><p class="sd">${st[2]}</p></div><div class="stage-cards">${FEATS.filter(f=>f.st===k).map(f=>`<button class="fc${f.big?' big':''}" data-feat="${f.id}" aria-haspopup="dialog"><span class="ic"><svg width="24" height="24"><use href="#${f.ic}"/></svg></span><b>${f.n}</b><small>${f.s}</small><span class="ft"><span class="pill ${f.ph.startsWith('Phase 2')?'soon':'live'}">${f.tag||f.ph.split(' · ')[0]}</span><span class="more">View details<i></i></span></span>${f.big?`<span class="fx">${f.big.map(x=>`<span>${x}</span>`).join('')}</span>`:''}</button>`).join('')}${k===2?'<p class="also">LE-DOCS also helps here: your family can find the documents you stored.</p>':''}</div></div>`).join('');
   if($('#megaGrid'))$('#megaGrid').innerHTML=STAGES.map((st,k)=>`<div class="mcol"><div class="mcol-h"><span class="n">0${k+1}</span><b>${st[0]}</b><small>${st[1]}</small></div>${FEATS.filter(f=>f.st===k).map(f=>`<a class="dl" href="#services" data-feat="${f.id}" role="menuitem"><span class="ic"><svg width="20" height="20"><use href="#${f.ic}"/></svg></span><span><b>${f.n}${f.ph.startsWith('Phase 2')?'<span class="soon-tag">Soon</span>':''}</b><small>${f.s}</small></span></a>`).join('')}</div>`).join('');
   if($('#mmSvc'))$('#mmSvc').insertAdjacentHTML('beforeend',STAGES.map((st,k)=>`<span class="mm-st">${st[0]}</span>`+FEATS.filter(f=>f.st===k).map(f=>`<a href="#services" data-feat="${f.id}">${f.n}</a>`).join('')).join('')+'<a href="#services">View all services</a>');
   if($('#megaAll'))$('#megaAll').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();closeAll();go('#services')});
-  /* scroll story: curtain opens, globe lands as a dot, section pins and plays Prepare > Protect > Preserve like slides, cards dealt from a deck */
-  const sec=$('#services'),words=$$('.svs-head h2 span'),steps=$('#svsSteps'),ROT=[-9,6,-4,8];
-  const lightAll=()=>$$('.stage',g).forEach(el=>el.classList.add('lit'));
-  if(window.gsap&&window.ScrollTrigger&&!RM){
-    gsap.from('.svs-head .eyebrow,.svs-head h2 span,.svs-head .lede',{yPercent:60,opacity:0,duration:1,ease:'power3.out',stagger:.1,scrollTrigger:{trigger:'.svs-head',start:'top 80%',once:true}});
-    const mm=gsap.matchMedia();
-    mm.add('(min-width:981px) and (min-height:760px)',()=>{
-      sec.classList.add('pin');lightAll();$$('.fc.rv',g).forEach(el=>el.classList.remove('pre'));
-      const stages=$$('.stage',g);let cur=-1;
-      const deck=(el,i)=>{const c=el.parentElement;return{x:c.offsetWidth/2-(el.offsetLeft+el.offsetWidth/2)+i*8,y:c.offsetHeight/2-(el.offsetTop+el.offsetHeight/2)+i*5}};
-      const mark=k=>{words.forEach((w,i)=>w.classList.toggle('on',i===k));$$('button',steps).forEach((b,i)=>b.setAttribute('aria-current',i===k?'step':'false'))};
-      mark(0);
-      gsap.set(stages.slice(1),{autoAlpha:0});
-      const tl=gsap.timeline({defaults:{ease:'power3.out'},scrollTrigger:{trigger:sec,pin:true,start:'top top',end:()=>'+='+innerHeight*2.6,scrub:.8,invalidateOnRefresh:true,anticipatePin:1,
-        onUpdate:s=>{const k=s.progress<.33?0:s.progress<.66?1:2;if(k!==cur){cur=k;mark(k)}}}});
-      stages.forEach((st,k)=>{
-        const cards=$$('.fc',st),h=$('.stage-h',st),also=$('.also',st),at=k*1.3;
-        if(k>0){const pv=stages[k-1];
-          tl.fromTo($$('.fc',pv),{y:0,opacity:1,rotation:0},{y:-90,opacity:0,immediateRender:false,rotation:i=>ROT[i%4]*.6,stagger:.05,duration:.4,ease:'power2.in'},at-.4)
-            .fromTo($('.stage-h',pv),{x:0,opacity:1},{x:-50,opacity:0,duration:.35,ease:'power2.in',immediateRender:false},at-.35)
-            .set(pv,{autoAlpha:0},at).set(st,{autoAlpha:1},at)
-            .fromTo(h,{x:50,opacity:0},{x:0,opacity:1,duration:.45},at)}
-        tl.fromTo(cards,{x:(i,el)=>deck(el,i).x,y:(i,el)=>deck(el,i).y,rotation:i=>ROT[i%4],scale:.9,opacity:1},{x:0,y:0,rotation:0,scale:1,opacity:1,duration:.7,stagger:.08,immediateRender:true},at+.05);
-        if(also)tl.fromTo(also,{opacity:0,y:10},{opacity:1,y:0,duration:.3,immediateRender:true},at+.55);
-      });
-      tl.to({},{duration:.5});
-      $$('button',steps).forEach((b,i)=>b.onclick=()=>{const s=tl.scrollTrigger,y=s.start+(s.end-s.start)*[.24,.57,.9][i];lenis?lenis.scrollTo(y,{duration:1.2}):scrollTo({top:y,behavior:'smooth'})});
-      return()=>{sec.classList.remove('pin');words.forEach(w=>w.classList.remove('on'))};
-    });
-    mm.add('(max-width:980px), (max-height:759px)',()=>{
-      $$('.stage',g).forEach(st=>{const cards=$$('.fc',st);cards.forEach(c=>c.classList.remove('pre'));
-        gsap.from(st,{y:60,opacity:0,duration:1,ease:'power3.out',scrollTrigger:{trigger:st,start:'top 88%',once:true,onEnter:()=>setTimeout(()=>st.classList.add('lit'),400)}});
-        gsap.from(cards,{y:i=>-(i*36)-40,rotation:i=>ROT[i%4],scale:.92,opacity:0,duration:.9,stagger:.1,ease:'back.out(1.3)',scrollTrigger:{trigger:st,start:'top 78%',once:true}})});
-    });
-  }else lightAll();
+  /* cards show straight away in a neat 3-column grid: no pinned scroll story, no deck, no fly-in */
+  $$('.stage',g).forEach(el=>el.classList.add('lit'));
+  if(window.gsap&&window.ScrollTrigger&&!RM)gsap.from('.svs-head .eyebrow,.svs-head h2 span,.svs-head .lede',{yPercent:60,opacity:0,duration:1,ease:'power3.out',stagger:.1,scrollTrigger:{trigger:'.svs-head',start:'top 80%',once:true}});
   /* constellation background */
   (function(){const cv=$('#svsCv'),sec=$('#services');if(!cv)return;const cx=cv.getContext('2d');let W=0,H=0,P=[],on=false,raf=0,last=0,mx=-1e4,my=-1e4;const D=Math.min(devicePixelRatio||1,2);
     function size(){const r=sec.getBoundingClientRect();W=r.width;H=r.height;cv.width=W*D;cv.height=H*D;cx.setTransform(D,0,0,D,0,0);const n=Math.round(Math.min(110,Math.max(40,W*H/16000)));P=Array.from({length:n},()=>({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*14,vy:(Math.random()-.5)*14,r:Math.random()*1.6+.5,t:Math.random()*6.28}))}
@@ -1010,10 +978,6 @@ const FEATS=[
     document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else{const r=sec.getBoundingClientRect();if(r.bottom>0&&r.top<innerHeight)start()}});
     if('ResizeObserver' in window)new ResizeObserver(()=>{clearTimeout(cv._t);cv._t=setTimeout(size,150)}).observe(sec);
   })();
-  $$('.fc',g).forEach((c,i)=>{c.style.transitionDelay=(i%4*.06)+'s';
-    c.addEventListener('pointermove',e=>{const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;c.style.setProperty('--mx',x*100+'%');c.style.setProperty('--my',y*100+'%');if(!RM)c.style.transform=`perspective(900px) rotateX(${(.5-y)*5}deg) rotateY(${(x-.5)*7}deg) translateY(-3px)`});
-    c.addEventListener('pointerleave',()=>c.style.transform='')});
-  if(window.ScrollTrigger&&!RM){$$('.fc.rv',g).forEach(el=>ScrollTrigger.create({trigger:el,start:'top 94%',once:true,onEnter:()=>{el.classList.remove('pre');setTimeout(()=>el.style.transitionDelay='',1200)}}))}else $$('.fc.rv',g).forEach(el=>el.classList.remove('pre'));
 })();
 function openFeat(id){
   const i=FEATS.findIndex(f=>f.id===id);if(i<0)return;const f=FEATS[i],prev=FEATS[(i+FEATS.length-1)%FEATS.length],next=FEATS[(i+1)%FEATS.length];
@@ -2630,10 +2594,8 @@ function initAbout(){
   const ini=n=>{const w=n.split(' ');return (w[0][0]+(w.length>1?w[w.length-1][0]:'')).toUpperCase()};
   const tg=$('#teamGrid');
   tg.innerHTML=TEAM.map(n=>`<article class="tm"><div class="ph-art" aria-hidden="true"><span class="orbit"></span><span class="ini">${ini(n)}</span></div><b>${n}</b><small>Le-Insure team</small></article>`).join('');
-  $$('.tm',tg).forEach(c=>{c.addEventListener('pointermove',e=>{if(RM)return;const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;c.style.transform=`perspective(900px) rotateX(${(.5-y)*6}deg) rotateY(${(x-.5)*8}deg) translateY(-4px)`});c.addEventListener('pointerleave',()=>c.style.transform='')});
   if(window.gsap&&window.ScrollTrigger&&!RM){
     gsap.from('.team-head>*',{y:30,opacity:0,duration:.9,ease:'power3.out',stagger:.1,scrollTrigger:{trigger:'.team-head',start:'top 82%',once:true}});
-    gsap.from('.tm',{y:70,opacity:0,rotation:i=>[-4,3,-2,4,-3][i],duration:1,ease:'power3.out',stagger:.09,scrollTrigger:{trigger:tg,start:'top 85%',once:true}});
   }
   IDX.push(['Meet the Team','#team','Section'],...TEAM.map(n=>[n,'#team','Meet the Team']));
 })();

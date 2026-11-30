@@ -1954,7 +1954,8 @@ function DashboardView() {
   return (
     <section className="view" data-view="dashboard" hidden>
       <div className="dz">
-        <aside className="dz-side" aria-label="Account navigation">
+        {/* data-lenis-prevent: Lenis smooth scroll would otherwise swallow the wheel, so this tall sidebar never scrolls */}
+        <aside className="dz-side" aria-label="Account navigation" data-lenis-prevent>
           <a className="dz-brand" href="#top" aria-label="Le-Insure home">
             <span className="dz-lg" data-lg="mark" />
             <span className="dz-bt">
