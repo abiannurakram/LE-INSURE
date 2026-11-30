@@ -7,7 +7,7 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
 }
 
 /// auth · product/auth/dt1-register.md, dt2-login.md
@@ -42,7 +42,7 @@ model OtpCode {
   @@index([userId, createdAt])
 }
 
-/// docs · product/docs/dt1-le-docs.md. The file itself is AES-256-GCM encrypted on disk (storage/docs/<id>.enc).
+/// docs · product/docs/dt1-le-docs.md. The file itself is stored AES-256-GCM encrypted in `data`.
 model Document {
   id        String    @id @default(cuid())
   ownerId   String
@@ -53,6 +53,8 @@ model Document {
   size      Int // bytes of the original file, counted against the quota
   iv        String // base64, AES-GCM nonce
   authTag   String // base64, AES-GCM tag
+  // shortcut: ciphertext in the row (max 4 MB, Vercel body limit); move to object storage (Vercel Blob/S3) if storage grows past the free DB tier.
+  data      Bytes
   expiresAt DateTime?
   remind    Boolean   @default(false)
   createdAt DateTime  @default(now())

@@ -569,7 +569,7 @@ function loadDocs(){return api('/docs').then(r=>{D.docs=r.docs.map(toDoc)}).catc
 let crFile=null,camStream=null,docTypes=null;
 function stopCam(){if(camStream){camStream.getTracks().forEach(x=>x.stop());camStream=null}}
 const getTypes=()=>docTypes?Promise.resolve(docTypes):api('/docs/types').then(t=>docTypes=t);
-function uploadDoc(file,{type,name,expiresAt}){const f=new FormData();f.append('file',file);f.append('docType',type);if(name)f.append('name',name);if(expiresAt)f.append('expiresAt',expiresAt);
+function uploadDoc(file,{type,name,expiresAt}){if(file.size>4*1024*1024)return Promise.reject(new Error("Files can be up to 4 MB."));const f=new FormData();f.append('file',file);f.append('docType',type);if(name)f.append('name',name);if(expiresAt)f.append('expiresAt',expiresAt);
   return api('/docs',{method:'POST',body:f}).then(({doc})=>{D.docs.unshift(toDoc(doc));if(curView==='dashboard'&&tab==='docs')renderDash();return doc})}
 async function downloadDoc(d){const r=await fetch(`/api/docs/${d.id}`,{credentials:'same-origin'});
   if(!r.ok){let m='Download failed. Try again.';try{m=(await r.json()).error||m}catch(e){}throw new Error(m)}

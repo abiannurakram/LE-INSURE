@@ -4,10 +4,11 @@ import { z } from "zod";
 import { db } from "@/shared/db";
 import { AppError } from "@/shared/http";
 import { checkPhoto, sniffMime } from "./check";
-import { readDecrypted, removeFile, saveEncrypted } from "./storage";
+import { decrypt, encrypt } from "./storage";
 import { DOC_TYPES } from "./types";
 
-const MAX_FILE = 15 * 1024 * 1024;
+// Vercel rejects request bodies over 4.5 MB before our code runs.
+const MAX_FILE = 4 * 1024 * 1024;
 // shortcut: everyone gets the Basic quota (1 GB); plans are not stored yet. Read the plan here once billing exists.
 const QUOTA = 1024 * 1024 * 1024;
 const PHOTO_MIMES = ["image/jpeg", "image/png", "image/webp"];
@@ -40,7 +41,7 @@ export async function listDocs(ownerId: string) {
 export async function uploadDoc(ownerId: string, input: z.infer<typeof uploadInput>, file: File) {
   const type = DOC_TYPES[input.docType];
   if (file.size === 0) throw new AppError(400, "The file is empty.");
-  if (file.size > MAX_FILE) throw new AppError(413, "Files can be up to 15 MB.");
+  if (file.size > MAX_FILE) throw new AppError(413, "Files can be up to 4 MB.");
   const data = Buffer.from(await file.arrayBuffer());
   const mime = sniffMime(data);
   if (!mime || (type.photo && !PHOTO_MIMES.includes(mime)))
@@ -55,22 +56,16 @@ export async function uploadDoc(ownerId: string, input: z.infer<typeof uploadInp
   }
 
   const id = randomUUID();
-  const enc = await saveEncrypted(id, data);
-  try {
-    const doc = await db.document.create({
-      data: {
-        id, ownerId, docType: input.docType, category: type.category, mimeType: mime, size: data.length, ...enc,
-        name: input.name || type.label,
-        expiresAt: input.expiresAt ? new Date(input.expiresAt) : null,
-        remind: Boolean(input.expiresAt),
-      },
-      include: { shares: activeShares },
-    });
-    return view(doc);
-  } catch (e) {
-    await removeFile(id); // no row, no orphan file
-    throw e;
-  }
+  const doc = await db.document.create({
+    data: {
+      id, ownerId, docType: input.docType, category: type.category, mimeType: mime, size: data.length, ...encrypt(id, data),
+      name: input.name || type.label,
+      expiresAt: input.expiresAt ? new Date(input.expiresAt) : null,
+      remind: Boolean(input.expiresAt),
+    },
+    include: { shares: activeShares },
+  });
+  return view(doc);
 }
 
 async function owned(ownerId: string, id: string) {
@@ -81,8 +76,9 @@ async function owned(ownerId: string, id: string) {
 
 /** The original file, decrypted, with a download name that keeps its real extension. */
 export async function downloadDoc(ownerId: string, id: string) {
-  const doc = await owned(ownerId, id);
-  const data = await readDecrypted(doc.id, doc.iv, doc.authTag);
+  const doc = await db.document.findFirst({ where: { id, ownerId }, omit: { data: false } });
+  if (!doc) throw new AppError(404, "Document not found.");
+  const data = decrypt(doc.id, doc.iv, doc.authTag, doc.data);
   const ext = EXT[doc.mimeType] ?? "";
   const filename = doc.name.toLowerCase().endsWith(ext) ? doc.name : doc.name + ext;
   return { data, mimeType: doc.mimeType, filename };
@@ -91,7 +87,6 @@ export async function downloadDoc(ownerId: string, id: string) {
 export async function deleteDoc(ownerId: string, id: string) {
   await owned(ownerId, id);
   await db.document.delete({ where: { id } });
-  await removeFile(id);
 }
 
 export async function setRemind(ownerId: string, id: string, remind: boolean) {

@@ -4,7 +4,6 @@ import { randomInt } from "node:crypto";
 import { z } from "zod";
 import { db } from "@/shared/db";
 import { AppError as AuthError } from "@/shared/http";
-import { removeAllFiles } from "@/modules/docs/storage";
 
 const OTP_TTL_MS = 10 * 60 * 1000;
 const OTP_MAX_ATTEMPTS = 5;
@@ -93,9 +92,7 @@ export async function login(input: z.infer<typeof loginInput>) {
   return user;
 }
 
-/** UU PDP right to erasure: removes the account, its rows (cascade) and its encrypted files. */
+/** UU PDP right to erasure: removes the account and, by cascade, its documents (files live in the rows). */
 export async function deleteAccount(userId: string) {
-  const docs = await db.document.findMany({ where: { ownerId: userId }, select: { id: true } });
   await db.user.delete({ where: { id: userId } });
-  await removeAllFiles(docs.map((d) => d.id));
 }

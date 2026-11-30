@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { matchesRules, sniffMime } from "./check.ts";
-import { readDecrypted, removeFile, saveEncrypted } from "./storage.ts";
+import { decrypt, encrypt } from "./storage.ts";
 
 test("sniffMime trusts the bytes, not the name", () => {
   assert.equal(sniffMime(Buffer.from([0xff, 0xd8, 0xff, 0xe0])), "image/jpeg");
@@ -17,11 +17,11 @@ test("matchesRules needs one hit per group and ignores OCR spacing", () => {
   assert.ok(matchesRules("Kartu  Keluarga  No. 3171", [["KARTUKELUARGA"]]));
 });
 
-test("encrypted files round-trip and are bound to their id", async () => {
+test("encrypted files round-trip and are bound to their id", () => {
   process.env.DOCS_ENC_KEY = Buffer.alloc(32, 7).toString("base64");
   const data = Buffer.from("secret KTP bytes");
-  const { iv, authTag } = await saveEncrypted("selftest-a", data);
-  assert.deepEqual(await readDecrypted("selftest-a", iv, authTag), data);
-  await assert.rejects(readDecrypted("selftest-b", iv, authTag)); // wrong id = no file / auth failure
-  await removeFile("selftest-a");
+  const { iv, authTag, data: enc } = encrypt("selftest-a", data);
+  assert.ok(!Buffer.from(enc).includes(data)); // stored bytes are not the plain file
+  assert.deepEqual(decrypt("selftest-a", iv, authTag, enc), data);
+  assert.throws(() => decrypt("selftest-b", iv, authTag, enc)); // ciphertext moved to another row fails
 });

@@ -1,5 +1,6 @@
 // docs · server-side checks for uploads (the browser checks can be bypassed, these cannot).
 import { mkdir } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import sharp from "sharp";
 import { createWorker, type Worker } from "tesseract.js";
@@ -24,8 +25,9 @@ export const matchesRules = (text: string, rules: string[][]) => {
 };
 
 let worker: Promise<Worker> | null = null;
-const CACHE = path.join(process.cwd(), "storage", "ocr");
-// One OCR worker per server process; the Indonesian + English language data is downloaded once into storage/ocr.
+// /tmp is the only writable folder on Vercel.
+const CACHE = path.join(tmpdir(), "le-insure-ocr");
+// One OCR worker per server process; the Indonesian + English language data is downloaded once into the temp folder.
 // tesseract.js does not create the cache folder and silently skips caching without it, so make it first.
 const ocr = () =>
   (worker ??= mkdir(CACHE, { recursive: true })
