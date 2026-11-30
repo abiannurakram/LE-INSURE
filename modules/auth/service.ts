@@ -72,6 +72,12 @@ export async function resendOtp(input: z.infer<typeof otpInput>) {
 /** Checks the OTP and marks the account as verified. */
 export async function verifyOtp(input: z.infer<typeof verifyInput>) {
   const user = await db.user.findUnique({ where: { email: input.email } });
+  // shortcut: testing-only master OTP, off unless OTP_MASTER_CODE is set. Remove the variable before real users sign up.
+  const master = process.env.OTP_MASTER_CODE;
+  if (user && master && input.code === master) {
+    await db.otpCode.updateMany({ where: { userId: user.id, usedAt: null }, data: { usedAt: new Date() } });
+    return db.user.update({ where: { id: user.id }, data: { contactVerifiedAt: new Date() } });
+  }
   const otp = user && (await db.otpCode.findFirst({ where: { userId: user.id, usedAt: null }, orderBy: { createdAt: "desc" } }));
   if (!user || !otp || otp.expiresAt < new Date()) throw new AuthError(400, "This code has expired. Ask for a new code.");
   if (otp.attempts >= OTP_MAX_ATTEMPTS) throw new AuthError(429, "Too many wrong codes. Ask for a new code.");
