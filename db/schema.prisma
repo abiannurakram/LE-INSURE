@@ -79,3 +79,12 @@ model DocumentShare {
 
   @@index([documentId])
 }
+
+/// Neon example form (app/komentar): one free-text comment per row
+model Comment {
+  id        Int      @id @default(autoincrement())
+  comment   String
+  createdAt DateTime @default(now())
+
+  @@map("comments")
+}
