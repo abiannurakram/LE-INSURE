@@ -21,6 +21,7 @@
  */
 
 import { useEffect, type CSSProperties } from "react";
+import { installLocalDb } from "@/shared/local-db";
 
 /* ------------------------------------------------------------------ */
 /* Script loader                                                       */
@@ -61,6 +62,7 @@ let booting: Promise<void> | null = null;
 function bootLeInsure(): Promise<void> {
   if (!booting) {
     booting = (async () => {
+      installLocalDb(); // app.js reads and writes its data through window.leDB
       for (const src of VENDOR_SCRIPTS) await loadScript(src);
       await loadScript(APP_SCRIPT);
     })();
@@ -1809,7 +1811,7 @@ function LoginView() {
               Don&apos;t have an account?{" "}
               <a className="lnk" href="#register">Register here</a>
             </p>
-            <p className="prev-note">Preview: your account is stored on this development server. Passwords are kept only as a secure hash.</p>
+            <p className="prev-note">Preview: your account is stored only in this browser. Passwords are kept only as a secure hash.</p>
           </div>
         </div>
       </div>
@@ -1941,7 +1943,7 @@ function RegisterView() {
             <div className="rs" data-rs="3" id="rs3" hidden />
             <div className="rs" data-rs="4" id="rs4" hidden />
             <div className="rs" data-rs="5" id="rs5" hidden />
-            <p className="prev-note">Preview: your account is stored on this development server. Passwords are kept only as a secure hash.</p>
+            <p className="prev-note">Preview: your account is stored only in this browser. Passwords are kept only as a secure hash.</p>
           </div>
         </div>
       </div>
@@ -2013,7 +2015,7 @@ function SiteFooter() {
           </p>
           <div className="row">
             <span>
-              © 2026 Le-Insure · Innovation concept by Group 4, KIKD 2026, Vocational School, Universitas Indonesia. Preview site; only sign-in and LE-DOCS are connected to a server.
+              © 2026 Le-Insure · Innovation concept by Group 4, KIKD 2026, Vocational School, Universitas Indonesia. Preview site; your data is stored only in this browser.
             </span>
           </div>
         </div>

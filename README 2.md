@@ -24,23 +24,22 @@ le-insure/
 
 1. Baca `project/status.md`. Lingkup MVP belum ditetapkan.
 2. Setelah lingkup disepakati, buat aplikasi Next.js di folder ini (lihat `product/_general/tech-stack.md`).
-3. Salin `.env.example` ke `.env`.
+3. Tidak ada `.env` yang perlu disiapkan: data disimpan di peramban (lihat "Menjalankan aplikasi").
 4. Kerjakan satu fitur per prompt. Contoh prompt ada di `project/prompt-log.md`.
 
-## Menjalankan aplikasi (backend: login + LE-DOCS)
+## Menjalankan aplikasi
 
-1. `npm install` (otomatis menjalankan `prisma generate`).
-2. Salin `.env.example` menjadi `.env`, lalu isi `JWT_SECRET` dan `DOCS_ENC_KEY` (perintah pembuatnya ada di file tersebut).
-3. `npx prisma migrate dev` untuk membuat database SQLite di `db/dev.db`.
-4. `npm run dev`, lalu buka http://localhost:3000.
-5. `npm run test` menjalankan uji unit LE-DOCS.
+1. `npm install`, lalu `npm run dev`, dan buka http://localhost:3000. Tidak perlu database atau file `.env`.
+2. `npm run build` membuat versi produksi; semua halaman statis, jadi bisa langsung di-deploy ke Vercel.
+3. `npm run test` menjalankan uji unit penyimpanan (`shared/local-db.test.mjs`).
 
-Catatan:
-- Selama vendor OTP belum dipilih, kode OTP selalu tampil di layar registrasi (matikan dengan `OTP_PREVIEW="false"`). `OTP_PREVIEW="true"` juga menulisnya ke log server. `OTP_MASTER_CODE` (misalnya `123456`) memverifikasi akun apa pun selama testing.
-- Berkas LE-DOCS disimpan terenkripsi (AES-256-GCM) di database, maksimal 4 MB per berkas. Data bahasa OCR diunduh sekali ke folder sementara saat foto dokumen pertama diperiksa (butuh internet).
+Cara kerja data (tanpa server):
+- `shared/local-db.ts` menyimpan akun, sesi, dan data dashboard per akun (kasus, laporan triage, booking advokat, pengaturan) di `localStorage` dengan kunci `le_insure_db`. Saat pertama dibuka, data contoh (advokat mitra, kategori Legal Triage) diisi otomatis.
+- Berkas LE-DOCS disimpan di IndexedDB peramban (`le_insure_files`), maksimal 15 MB per berkas. Unduhan memberi berkas aslinya.
+- Kata sandi dan kode OTP hanya disimpan sebagai hash. Kode OTP tampil di layar registrasi; `123456` juga diterima selama masa percobaan.
+
+Batasan (versi demo):
+- Data hanya ada di peramban yang dipakai. Peramban atau perangkat lain tidak melihat akun yang sama, dan menghapus data situs menghapus semuanya.
+- Data bisa dibaca lewat DevTools di komputer yang sama, dan berkas LE-DOCS tidak dienkripsi. Sebelum dipakai pengguna sungguhan, pindahkan ke backend dengan penyimpanan terenkripsi (AGENTS.md, UU PDP).
+- Foto dokumen memakai bingkai sesuai bentuk dokumen, tetapi isinya tidak diperiksa.
 - Kamera untuk foto dokumen hanya berjalan di `localhost` atau HTTPS (aturan browser).
-- Fitur selain login dan LE-DOCS masih simulasi di browser.
-
-## Catatan Vercel
-
-Database SQLite hanya berjalan di komputer sendiri. Di Vercel, tampilan web berjalan, tetapi registrasi, login, dan LE-DOCS tidak bisa menyimpan data, karena Vercel tidak menyediakan disk yang bisa ditulis. Untuk itu nanti perlu database online.

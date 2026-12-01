@@ -294,12 +294,10 @@ $('#openSearch').addEventListener('click',()=>{
 const store={get(k,s){try{const v=(s?sessionStorage:localStorage).getItem(k);return v?JSON.parse(v):null}catch(e){return null}},set(k,v,s){try{(s?sessionStorage:localStorage).setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k);sessionStorage.removeItem(k)}catch(e){}}};
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let user=store.get('li-user'), session=false;
-/* backend (app/api/*). The session is an httpOnly cookie, so scripts never see the token. */
+/* data: window.leDB (shared/local-db.ts) keeps accounts, the session and dashboard data in this browser. */
 async function api(path,opt={}){
-  const form=opt.body instanceof FormData;
-  const r=await fetch('/api'+path,{...opt,credentials:'same-origin',headers:opt.body&&!form?{'content-type':'application/json'}:undefined,body:opt.body&&!form?JSON.stringify(opt.body):opt.body});
-  const j=(r.headers.get('content-type')||'').includes('json')?await r.json():{};
-  if(!r.ok){if(r.status===401&&session){session=false;syncNav();if(curView==='dashboard')route('login')}throw new Error(j.error||'Something went wrong. Try again.')}
+  const r=await window.leDB.request(path,opt),j=r.data;/* shared/local-db.ts: the data lives in this browser */
+  if(r.status>=400){if(r.status===401&&session){session=false;syncNav();if(curView==='dashboard')route('login')}throw new Error(j.error||'Something went wrong. Try again.')}
   return j}
 /* keep the local-only preview flags (2FA, e-KYC) when the same person signs in again */
 function setUser(u){const v=user&&user.email===u.email?user.verif:undefined;user={...u,verif:v};store.set('li-user',user)}
@@ -366,7 +364,7 @@ $('#loginForm').addEventListener('submit',e=>{
   if(!ok1){$('#lEmail').focus();return} if(!ok2){$('#lPass').focus();return}
   const btn=e.submitter;if(btn)btn.disabled=true;
   api('/auth/login',{method:'POST',body:{email:em,password:pw,remember:$('#lRem').checked}}).then(({user:u})=>{
-    setUser(u);session=true;$('#lPass').value='';
+    setUser(u);session=true;D=loadDash();$('#lPass').value='';
     const fin=()=>{tab='home';sub='';route('dashboard');toast(`Welcome back, ${firstName(user.name)}.`)};
     if(user.verif&&user.verif.twofa)ask2fa(fin);else fin();
   }).catch(err=>{ferr('lPass',err.message);$('#lPass').focus()}).finally(()=>{if(btn)btn.disabled=false});
@@ -434,7 +432,7 @@ function rs2(){const p=$('#rs2'),u=reg.u;
   const o=wireOtp($('#otp1'),check);
   function check(v){if(v.length<6){$('#otp1E').textContent='Enter all 6 digits.';return}
     api('/auth/verify',{method:'POST',body:{email:reg.u.email,code:v,remember:true}}).then(({user:u})=>{
-      setUser(u);session=true;syncNav();$('#otp1E').textContent='';o.good();reg.verified=true;saveReg();setTimeout(()=>regGo(3),500)
+      setUser(u);session=true;D=loadDash();syncNav();$('#otp1E').textContent='';o.good();reg.verified=true;saveReg();setTimeout(()=>regGo(3),500)
     }).catch(err=>{$('#otp1E').textContent=err.message;o.bad()})}
   $('#otpGo').onclick=()=>check(o.val());
   $$('.seg button',p).forEach(b=>b.onclick=()=>{if(reg.ch===b.dataset.ch)return;reg.ch=b.dataset.ch;sendCode().then(rs2)});
@@ -518,7 +516,7 @@ function askLogout(){
   closeAll();avMenu.classList.remove('open');
   openModal(`<div style="text-align:right">${X}</div><div style="text-align:center"><div class="lo-ic"><svg width="32" height="32"><use href="#i-logout"/></svg></div><h3 id="mTitle">Log out of your account?</h3><p class="note" style="font-size:14.5px;margin-top:8px">You'll be signed out and need to log in again to access your dashboard.</p></div><div class="lo-actions"><button class="btn ghost" id="loCancel">Cancel</button><button class="btn" id="loGo">Log out</button></div>`);
   $('#loCancel').addEventListener('click',closeModal);
-  $('#loGo').addEventListener('click',()=>{api('/auth/logout',{method:'POST'}).catch(()=>{});session=false;closeModal();setTimeout(()=>{route('home');toast("You're logged out.")},260)});
+  $('#loGo').addEventListener('click',()=>{api('/auth/logout',{method:'POST'}).catch(()=>{});session=false;D=loadDash();closeModal();setTimeout(()=>{route('home');toast("You're logged out.")},260)});
 }
 document.addEventListener('click',e=>{if(e.target.closest('[data-logout]')){e.preventDefault();askLogout()}});
 
@@ -531,7 +529,7 @@ const SAMPLE='<span class="sample">Sample data for this preview</span>';
 const DOCCAT={personal:['Personal documents','KTP, KK and other identity documents','i-id'],family:['Family documents','Marriage certificate and family records','i-user'],property:['Property & assets','Land certificate, BPKB and asset papers','i-pin'],contracts:['Contracts','Work, rental and personal agreements','i-scan'],insurance:['Insurance','Policies and protection documents','i-shield']};
 const CASE_ST=['Submitted','Under review','Advocate assigned','In progress','Resolved'];
 const NTYPE={contract:['Contract expiry','i-scan'],doc:['Document expiry','i-doc'],case:['Case update','i-track'],appt:['Appointment','i-clock'],policy:['Policy & claims','i-shield'],security:['Security alert','i-lock']};
-const ADV=[['Adv. Rina Kusuma, S.H.','Rental & housing','Jakarta',350000,12],['Adv. Bagus Hartono, S.H., M.H.','Employment','Jakarta',400000,15],['Adv. Maya Lestari, S.H.','Consumer & online purchases','Bandung',300000,8],['Adv. Yusuf Ramadhan, S.H.','Family & inheritance','Surabaya',450000,18],['Adv. Clara Wijaya, S.H., LL.M.','Contracts & business','Jakarta',500000,11],['Adv. Dewi Anggraini, S.H.','Employment','Yogyakarta',275000,7]];
+const ADV=window.leDB.advocates();
 const NOT=[['Notaris Hendra Gunawan, S.H., M.Kn.','South Jakarta'],['Notaris Ayu Prameswari, S.H., M.Kn.','Bandung'],['Notaris Fajar Nugroho, S.H., M.Kn.','Surabaya']];
 const SIT={rent:['I rent my home',['Keep a signed copy of your lease','Photograph the unit at move-in and move-out','Get a receipt for the deposit','Know the notice period to end the lease']],
   work:['I work under a contract',['Keep your signed employment contract','Check if you are on a fixed-term (PKWT) or permanent (PKWTT) contract','Save payslips from the last 12 months','Know your severance terms']],
@@ -560,24 +558,23 @@ const mkD=()=>({v:4,plan:'Basic',budget:1000000,payMethod:'BCA •••• 4821
   devices:[['Chrome on Windows','Jakarta · this device',true],['Le-Insure app on iPhone','Jakarta · 2 hours ago',false],['Safari on MacBook','Bandung · 3 days ago',false]],
   logins:[[addDays(0),'Chrome on Windows','Jakarta','Success'],[addDays(-1),'Le-Insure app on iPhone','Jakarta','Success'],[addDays(-3),'Safari on MacBook','Bandung','Success'],[addDays(-5),'Unknown browser','Surabaya','Blocked: wrong 2FA code']],
   priv:{advocate:true,notary:true,analytics:true,marketing:false},nset:{contract:true,doc:true,case:true,appt:true,policy:true,security:true}});
-let D=store.get('li-dash');if(!D||D.v!==4)D=mkD();D.docs=[];
+/* each account has its own dashboard data; signed out = fresh sample data */
+function loadDash(){let d=window.leDB.dash();if(!d||d.v!==4)d=mkD();d.docs=[];return d}
+let D=loadDash();
 const fmtSize=b=>b<1048576?Math.max(1,Math.round(b/1024))+' KB':(b/1048576).toFixed(1)+' MB';
 const toDoc=d=>({id:d.id,n:d.name,c:d.category,t:d.docType,e:d.expiresAt,s:fmtSize(d.size),sh:d.shares.map(x=>[x.recipient,'Until '+fmtDate(x.until),x.id]),rem:d.remind});
 function loadDocs(){return api('/docs').then(r=>{D.docs=r.docs.map(toDoc)}).catch(err=>toast(err.message))}
-/* ---------- LE-DOCS: guided upload. Each document type has a frame shaped like the real document; the server
-   reads the photo (OCR) and refuses anything that is not that document. ---------- */
+/* ---------- LE-DOCS: guided upload. Each document type has a frame shaped like the real document. ---------- */
 let crFile=null,camStream=null,docTypes=null;
 function stopCam(){if(camStream){camStream.getTracks().forEach(x=>x.stop());camStream=null}}
 const getTypes=()=>docTypes?Promise.resolve(docTypes):api('/docs/types').then(t=>docTypes=t);
-function uploadDoc(file,{type,name,expiresAt}){if(file.size>4*1024*1024)return Promise.reject(new Error("Files can be up to 4 MB."));const f=new FormData();f.append('file',file);f.append('docType',type);if(name)f.append('name',name);if(expiresAt)f.append('expiresAt',expiresAt);
+function uploadDoc(file,{type,name,expiresAt}){if(file.size>15*1024*1024)return Promise.reject(new Error("Files can be up to 15 MB."));const f=new FormData();f.append('file',file);f.append('docType',type);if(name)f.append('name',name);if(expiresAt)f.append('expiresAt',expiresAt);
   return api('/docs',{method:'POST',body:f}).then(({doc})=>{D.docs.unshift(toDoc(doc));if(curView==='dashboard'&&tab==='docs')renderDash();return doc})}
-async function downloadDoc(d){const r=await fetch(`/api/docs/${d.id}`,{credentials:'same-origin'});
-  if(!r.ok){let m='Download failed. Try again.';try{m=(await r.json()).error||m}catch(e){}throw new Error(m)}
-  const cd=r.headers.get('content-disposition')||'',name=decodeURIComponent((cd.match(/filename\*=UTF-8''([^;]+)/)||[])[1]||d.n);
-  const u=URL.createObjectURL(await r.blob()),l=document.createElement('a');l.href=u;l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+async function downloadDoc(d){const {blob,filename:name}=await window.leDB.download(d.id);
+  const u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
 function openDocUpload(o={}){getTypes().then(T=>o.type?docStep(T,o.type,o):docPick(T,o)).catch(err=>toast(err.message))}
 function docPick(T,o){stopCam();
-  const html=`<div class="mh"><h3 id="mTitle">Add a document</h3>${X}</div><p class="note" style="font-size:14.5px">Choose what you are adding. Photos of ID documents are checked, so only the document you pick can be saved.</p>
+  const html=`<div class="mh"><h3 id="mTitle">Add a document</h3>${X}</div><p class="note" style="font-size:14.5px">Choose what you are adding. Each document type has its own camera frame.</p>
   ${['personal','family','property','insurance','contracts'].map(c=>{const ids=Object.keys(T).filter(k=>T[k].category===c);return ids.length?`<h4 class="dz-gh">${DOCCAT[c][0]}</h4><div class="dt-grid">${ids.map(k=>`<button type="button" class="dt-opt" data-dt="${k}"><span class="ti">${IC(T[k].photo?'i-scan':'i-doc',18)}</span><span><b>${esc(T[k].label)}</b><small>${T[k].photo?'Photo with frame':'PDF or photo'}</small></span></button>`).join('')}</div>`:''}).join('')}`;
   if(ov.hidden)openModal(html);else modal.innerHTML=html;modal.classList.add('wide');
   $$('[data-dt]',modal).forEach(b=>b.onclick=()=>docStep(T,b.dataset.dt,o))}
@@ -601,7 +598,7 @@ function docStep(T,k,o){stopCam();const t=T[k];
   $('#dtFile').onchange=e=>{const f=e.target.files[0];if(!f)return;if(t.photo){stopCam();show(f);$('#capShot').textContent='Use camera'}ready(f,`Selected: ${f.name}`)};
   const back=$('#dtBack');if(back)back.onclick=()=>docPick(T,o);
   if(t.photo)startCam(t.ratio,f=>{if(f){show(f);ready(f,'Photo taken. Upload it or retake.')}else ready(null)});
-  $('#dtF').onsubmit=ev=>{ev.preventDefault();if(!file)return;go.disabled=true;go.textContent=t.photo?'Checking your document…':'Uploading…';err.textContent='';
+  $('#dtF').onsubmit=ev=>{ev.preventDefault();if(!file)return;go.disabled=true;go.textContent=t.photo?'Saving your document…':'Uploading…';err.textContent='';
     uploadDoc(file,{type:k,name:$('#dtN').value.trim(),expiresAt:$('#dtE')?.value||''})
       .then(()=>{closeModal();toast(`${t.label} saved to LE-DOCS.`);o.done&&o.done()})
       .catch(e=>{err.textContent=e.message;go.disabled=false;go.textContent='Upload'})}}
@@ -624,7 +621,7 @@ function startCam(ratio,onShot){
     const c=document.createElement('canvas');c.width=Math.round(fw);c.height=Math.round(fh);
     c.getContext('2d').drawImage(v,(W-fw)/2,(H-fh)/2,fw,fh,0,0,c.width,c.height);
     c.toBlob(b=>{stopCam();shot.textContent='Retake';onShot(new File([b],'photo.jpg',{type:'image/jpeg'}))},'image/jpeg',.92)}}
-const saveD=()=>store.set('li-dash',{...D,docs:[]});
+const saveD=()=>window.leDB.saveDash({...D,docs:[]});
 let tab='home',sub='';
 const V=()=>{const v=(user&&user.verif)||{};return{contact:v.contact||'email',twofa:v.twofa||null,kyc:!!v.kyc}};
 const setV=o=>{user.verif=Object.assign(V(),o);store.set('li-user',user)};
@@ -690,7 +687,7 @@ const TABS={
   <div id="crOut">${r?crResult(r):''}</div><p class="note-l">The AI only flags clauses for review. It does not give legal advice.</p>`},
  triage(){return protTabs()+HERO('gavel','Legal Triage','Report a legal issue','Answer a few questions. We classify the problem and show your next steps.')+`
   <form class="dz-card dz-form" id="trForm" novalidate>
-   <div class="dz-f2"><label>What is it about?<select id="trCat"><option value="">Choose a category</option>${['Employment','Rental / housing','Consumer / online purchase','Family / inheritance','Personal contract','Other'].map(c=>`<option>${c}</option>`).join('')}</select></label>
+   <div class="dz-f2"><label>What is it about?<select id="trCat"><option value="">Choose a category</option>${window.leDB.triage().map(t=>t.cat).map(c=>`<option>${c}</option>`).join('')}</select></label>
    <label>When did it start?<input type="date" id="trDate" max="${addDays(0)}"></label></div>
    <label>What happened?<textarea id="trWhat" rows="4" placeholder="Describe the issue in a few sentences."></textarea></label>
    <div class="dz-f2"><label>Amount at stake (optional)<input id="trAmt" inputmode="numeric" placeholder="e.g. 9000000"></label>
@@ -700,6 +697,7 @@ const TABS={
   </form><div id="trOut"></div><p class="note-l">Triage routes you to the right help. It is not legal advice.</p>`},
  advocate(){const fs=[...new Set(ADV.map(a=>a[1]))],cities=[...new Set(ADV.map(a=>a[2]))];
   return protTabs()+HERO('scale','Find an Advocate','Verified partner advocates','See each advocate\'s field and fee before you book.',SAMPLE)+`
+  ${(D.appts||[]).length?`<div class="dz-card"><b>Your consultations</b>${D.appts.map(x=>`<p class="dz-m">${esc(x[0])} · ${esc(x[1])}</p>`).join('')}</div>`:''}
   <div class="dz-filt"><select id="advF" aria-label="Field"><option value="">All fields</option>${fs.map(f=>`<option>${f}</option>`).join('')}</select><select id="advC" aria-label="City"><option value="">All cities</option>${cities.map(c=>`<option>${c}</option>`).join('')}</select></div>
   <div class="dz-adv" id="advList"></div>
   <p class="note-l">Fees are illustrative and go to the advocate in full. Le-Insure charges a Rp25,000 platform fee per paid consultation.</p>`},
@@ -815,7 +813,7 @@ const ACC={
 function drawDocs(){const el=$('#docList');if(!el)return;const q=($('#docQ').value||'').toLowerCase();
   const rows=D.docs.filter(d=>(!sub||d.c===sub)&&(!q||d.n.toLowerCase().includes(q)||DOCCAT[d.c][0].toLowerCase().includes(q)));
   el.innerHTML=rows.length?rows.map(d=>{const n=d.e?Math.ceil((new Date(d.e)-today)/864e5):null;return `<div class="dz-doc"><span class="ti">${IC(DOCCAT[d.c][2],18)}</span><span><b>${esc(d.n)}</b><small>${DOCCAT[d.c][0]} · ${d.s}${d.sh.length?` · shared with ${d.sh.length}`:''}</small></span>${n===null?chip('info','No expiry'):n<0?chip(false,'Expired'):n<=60?chip(false,`${n} days left`):chip(true,'Valid')}<span class="dz-da"><button type="button" class="ib" data-act="dl" data-i="${d.id}" aria-label="Download ${esc(d.n)}">${IC('i-down',17)}</button><button type="button" class="ib" data-act="share" data-i="${d.id}" aria-label="Share ${esc(d.n)}">${IC('i-share',17)}</button><button type="button" class="ib" data-act="deldoc" data-i="${d.id}" aria-label="Remove ${esc(d.n)}">${IC('i-plus',17)}</button></span></div>`}).join(''):`<p class="dz-m">No documents match.</p>`}
-function drawAdv(){const f=$('#advF').value,c=$('#advC').value;$('#advList').innerHTML=ADV.filter(a=>(!f||a[1]===f)&&(!c||a[2]===c)).map((a,i)=>`<div class="dz-card adv"><span class="dz-av">${initials(a[0].replace('Adv. ',''))}</span><div><b>${a[0]}</b><small>${a[1]} · ${a[2]} · ${a[4]} years</small><p>${chip(true,'Verified partner')}</p></div><div class="adv-f"><span class="num">${rp(a[3])}</span><small>per 60-min consultation</small><button class="btn sm" data-act="book" data-i="${ADV.indexOf(a)}">Book</button></div></div>`).join('')||'<p class="dz-m">No advocates match these filters.</p>'}
+function drawAdv(){const f=$('#advF').value,c=$('#advC').value;$('#advList').innerHTML=ADV.filter(a=>(!f||a[1]===f)&&(!c||a[2]===c)).map((a,i)=>`<div class="dz-card adv"><span class="dz-av">${initials(a[0].replace('Adv. ',''))}</span><div><b>${a[0]}</b><small>${a[1]} · ${a[2]} · ${a[4]} years</small><p>${chip(true,'Verified partner')} ${chip(a[5].startsWith('Fully')?'mid':'info',a[5])}</p></div><div class="adv-f"><span class="num">${rp(a[3])}</span><small>per 60-min consultation</small><button class="btn sm" data-act="book" data-i="${ADV.indexOf(a)}">Book</button></div></div>`).join('')||'<p class="dz-m">No advocates match these filters.</p>'}
 function notify(t,h,b){D.notifs.unshift({id:Date.now(),t,h,b,at:addDays(0),r:false})}
 function renderDash(){
   if(!user)return;drawNav();
@@ -844,7 +842,7 @@ function submitTriage(e){e.preventDefault();const cat=$('#trCat').value,what=$('
   const adv=ADV.find(a=>a[1].toLowerCase().startsWith(cat.split(' ')[0].toLowerCase().slice(0,5)))||ADV[0];
   D.cases.unshift({id,cat,h:what.length>60?what.slice(0,57)+'…':what,sub:addDays(0),st:0,adv:null,urg,req:(docs.length?docs:['Contract or agreement']).map(d=>[d,false]).concat([['ID card (from LE-DOCS)',true]]),next:['A Le-Insure reviewer checks your report within 1 working day',`Book a partner advocate, for example ${adv[0]}`],hist:[[addDays(0),'Issue reported through Legal Triage'],[addDays(0),`Classified as ${cat}, ${urg.toLowerCase()} urgency`]]});
   notify('case',`Case ${id} submitted`,'We will review it within 1 working day.');saveD();
-  $('#trOut').innerHTML=`<div class="dz-card tr-res"><span class="dz-l">Triage result</span><h2>${esc(cat)} · ${esc(urg)} urgency</h2><p class="dz-m">Your report is saved as case <b>${id}</b>. Suggested next step: talk to a partner advocate who handles ${esc(adv[1].toLowerCase())}.</p><div class="dz-acts"><button class="btn" data-go="advocate">Find an advocate</button><button class="btn ghost" data-go="cases" data-case="${id}">Open case</button></div></div>`;
+  $('#trOut').innerHTML=`<div class="dz-card tr-res"><span class="dz-l">Triage result</span><h2>${esc(cat)} · ${esc(urg)} urgency</h2><p class="dz-m">Your report is saved as case <b>${id}</b>. Suggested next step: talk to a partner advocate who handles ${esc(adv[1].toLowerCase())}.</p>${(g=>g?`<p class="dz-m">${esc(g.info)}</p><ul class="dz-m">${g.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><p class="mhint">General information, not legal advice. A partner advocate can assess your situation.</p>`:'')(window.leDB.triage().find(t=>t.cat===cat))}<div class="dz-acts"><button class="btn" data-go="advocate">Find an advocate</button><button class="btn ghost" data-go="cases" data-case="${id}">Open case</button></div></div>`;
   $('#trForm').reset();drawNav();toast(`Case ${id} created.`)}
 function dz2fa(m){if(m==='passkey'){openModal(`<div class="mh"><h3 id="mTitle">Create a passkey</h3>${X}</div><div class="m2fa"><p class="note" style="font-size:14.5px">Confirm with Face ID, fingerprint or your device PIN.</p><div class="scan" id="dzSc">${IC('i-finger',34)}</div><button class="btn" id="dzGo">Create passkey</button></div>`);$('#dzGo').onclick=e=>{e.target.disabled=true;runScan($('#dzSc'),1400,null,()=>{setV({twofa:'passkey'});closeModal();renderDash();toast('Passkey created. 2FA is on.')})}}
   else{openModal(`<div class="mh"><h3 id="mTitle">Link an authenticator app</h3>${X}</div><div class="m2fa"><div class="qa" style="width:100%"><div class="qr">${fakeQR(Math.floor(Math.random()*1e6))}</div><p>Scan the code, then enter the 6 digits from your app.</p></div>${otpHTML('dzOtp')}<p class="pvcode">Preview: any 6 digits work here.</p><button class="btn" id="dzGo">Turn on 2FA</button></div>`);const o=wireOtp($('#dzOtp'),ok);function ok(v){if(v.length<6){toast('Enter all 6 digits.');return}setV({twofa:'app'});closeModal();renderDash();toast('Authenticator linked. 2FA is on.')}$('#dzGo').onclick=()=>ok(o.val())}}
@@ -875,7 +873,7 @@ $('#dash').addEventListener('click',e=>{const t=e.target;
   else if(act==='lppWait'){D.lppWait=!D.lppWait;if(D.lppWait)notify('policy','You joined the Legal Protection Plan waitlist','We will tell you when policies open in 2028.');saveD();renderDash()}
   else if(act==='readAll'){D.notifs.forEach(n=>n.r=true);saveD();renderDash()}
   else if(act==='book'){const v=ADV[+i];openModal(`<div class="mh"><h3 id="mTitle">Book ${esc(v[0])}</h3>${X}</div><p class="note" style="font-size:14.5px">${v[1]} · ${rp(v[3])} advocate fee + Rp25,000 platform fee</p><div class="dz-slots">${[1,2,3].flatMap(d=>['10:00','14:00'].map(h=>`<button type="button" data-slot="${fmtDate(addDays(d))} ${h}">${fmtDate(addDays(d))}<b>${h}</b></button>`)).join('')}</div><p class="mhint">Preview: no payment is taken.</p>`);
-    $$('[data-slot]',modal).forEach(b=>b.onclick=()=>{notify('appt','Consultation confirmed',`${v[0]} on ${b.dataset.slot}. You'll get a video link by email.`);saveD();closeModal();drawNav();toast('Consultation booked.')})}
+    $$('[data-slot]',modal).forEach(b=>b.onclick=()=>{notify('appt','Consultation confirmed',`${v[0]} on ${b.dataset.slot}. You'll get a video link by email.`);(D.appts=D.appts||[]).unshift([v[0],b.dataset.slot]);saveD();closeModal();renderDash();toast('Consultation booked.')})}
   else if(act==='dl'){const d=D.docs.find(x=>x.id===i);toast(`Downloading ${d.n}.`);downloadDoc(d).catch(err=>toast(err.message))}
   else if(act==='share'){const d=D.docs.find(x=>x.id===i);openModal(`<div class="mh"><h3 id="mTitle">Share ${esc(d.n)}</h3>${X}</div><form class="dz-form" id="shF"><label>Share with<select id="shW"><option>Adv. Rina Kusuma, S.H.</option><option>Notaris Hendra Gunawan, S.H., M.Kn.</option>${D.ben.map(b=>`<option>${esc(b[0])}</option>`).join('')}</select></label><label>Access ends<select id="shU"><option value="7">In 7 days</option><option value="30">In 30 days</option><option value="90">In 90 days</option></select></label><button class="btn" type="submit">Share securely</button></form>`);
     $('#shF').onsubmit=ev=>{ev.preventDefault();api(`/docs/${d.id}/shares`,{method:'POST',body:{recipient:$('#shW').value,days:+$('#shU').value}}).then(({share:x})=>{d.sh.push([x.recipient,'Until '+fmtDate(x.until),x.id]);closeModal();drawDocs();toast('Shared. You can revoke it in Privacy.')}).catch(err=>toast(err.message))}}
@@ -890,9 +888,9 @@ $('#dash').addEventListener('click',e=>{const t=e.target;
   else if(act==='dataCopy'){try{const u=URL.createObjectURL(new Blob([JSON.stringify({account:user,dashboard:D},null,2)],{type:'application/json'}));const l=document.createElement('a');l.href=u;l.download='le-insure-my-data.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}catch(err){}toast('Your data export is downloading.')}
   else if(act==='stmt')toast('Statement prepared. In the live app it downloads as a PDF.');
   else if(act==='dataFix')toast('Correction request sent. We reply within 3 working days.');
-  else if(act==='delAcc'){openModal(`<div class="mh"><h3 id="mTitle">Delete your account?</h3>${X}</div><p class="note" style="font-size:14.5px">Type DELETE to confirm. Your account and every document in LE-DOCS will be erased from our servers, together with the data in this browser.</p><form class="dz-form" id="delF"><input id="delI" aria-label="Type DELETE" autocomplete="off"><button class="btn" type="submit">Delete permanently</button></form>`);
+  else if(act==='delAcc'){openModal(`<div class="mh"><h3 id="mTitle">Delete your account?</h3>${X}</div><p class="note" style="font-size:14.5px">Type DELETE to confirm. Your account and every document in LE-DOCS will be erased from this browser.</p><form class="dz-form" id="delF"><input id="delI" aria-label="Type DELETE" autocomplete="off"><button class="btn" type="submit">Delete permanently</button></form>`);
     $('#delF').onsubmit=ev=>{ev.preventDefault();if($('#delI').value.trim()!=='DELETE'){toast('Type DELETE in capitals to confirm.');return}
-    api('/auth/me',{method:'DELETE'}).then(()=>{store.del('li-user');store.del('li-dash');user=null;session=false;D=mkD();D.docs=[];closeModal();setTimeout(()=>{route('home');toast('Your account was deleted.')},260)}).catch(err=>toast(err.message))}}
+    api('/auth/me',{method:'DELETE'}).then(()=>{store.del('li-user');user=null;session=false;D=loadDash();closeModal();setTimeout(()=>{route('home');toast('Your account was deleted.')},260)}).catch(err=>toast(err.message))}}
 });
 
 /* start */
@@ -1565,7 +1563,7 @@ Log in	Masuk
 or continue with	atau lanjutkan dengan
 Don't have an account?	Belum punya akun?
 Register here	Daftar di sini
-Preview: your account is stored on this development server. Passwords are kept only as a secure hash.	Pratinjau: akun Anda disimpan di server pengembangan ini. Kata sandi hanya disimpan sebagai hash yang aman.
+Preview: your account is stored only in this browser. Passwords are kept only as a secure hash.	Pratinjau: akun Anda hanya disimpan di peramban ini. Kata sandi hanya disimpan sebagai hash yang aman.
 One place for your documents, your advocate and your family's plan.	Satu tempat untuk dokumen Anda, advokat Anda, dan rencana keluarga Anda.
 Start free with Le-Insure Basic	Mulai gratis dengan Le-Insure Basic
 Account	Akun
@@ -1585,7 +1583,7 @@ Create account	Buat akun
 Already have an account?	Sudah punya akun?
 Log in here	Masuk di sini
 Le-Insure is a technology platform. It does not underwrite insurance, provide legal advice or guarantee legal outcomes. Insurance products are provided by OJK-licensed insurance companies, legal services by partner advocates, and deeds, including wills, by partner notaries. LE-LEGACY does not replace a will.	Le-Insure adalah platform teknologi. Le-Insure tidak menanggung asuransi, tidak memberi nasihat hukum, dan tidak menjamin hasil hukum. Produk asuransi disediakan oleh perusahaan asuransi berizin OJK, layanan hukum oleh advokat mitra, dan akta, termasuk wasiat, oleh notaris mitra. LE-LEGACY tidak menggantikan wasiat.
-© 2026 Le-Insure · Innovation concept by Group 4, KIKD 2026, Vocational School, Universitas Indonesia. Preview site; only sign-in and LE-DOCS are connected to a server.	© 2026 Le-Insure · Konsep inovasi oleh Kelompok 4, KIKD 2026, Sekolah Vokasi, Universitas Indonesia. Situs pratinjau; hanya login dan LE-DOCS yang terhubung ke server.
+© 2026 Le-Insure · Innovation concept by Group 4, KIKD 2026, Vocational School, Universitas Indonesia. Preview site; your data is stored only in this browser.	© 2026 Le-Insure · Konsep inovasi oleh Kelompok 4, KIKD 2026, Sekolah Vokasi, Universitas Indonesia. Situs pratinjau; data Anda hanya disimpan di peramban ini.
 Carry the risk and issue the policy	Menanggung risiko dan menerbitkan polis
 Le-Insure home	Beranda Le-Insure
 Switch to dark theme	Ganti ke tema gelap
@@ -2473,7 +2471,7 @@ Advocate and platform fees are shown before you book. No hidden costs.	Biaya adv
 Le-Insure is a technology platform, not an insurer. Partner names will be announced at launch. Advocate numbers are sample data for this preview.	Le-Insure adalah platform teknologi, bukan perusahaan asuransi. Nama mitra akan diumumkan saat peluncuran. Jumlah advokat adalah data contoh untuk pratinjau ini.
 Why you can trust Le-Insure	Mengapa Anda bisa memercayai Le-Insure
 Add a document	Tambah dokumen
-Choose what you are adding. Photos of ID documents are checked, so only the document you pick can be saved.	Pilih jenis dokumen yang ingin ditambahkan. Foto dokumen identitas diperiksa, jadi hanya dokumen yang dipilih yang bisa disimpan.
+Choose what you are adding. Each document type has its own camera frame.	Pilih jenis dokumen yang ingin ditambahkan. Setiap jenis dokumen punya bingkai kameranya sendiri.
 Photo with frame	Foto dengan bingkai
 PDF or photo	PDF atau foto
 Fit the document inside the frame	Posisikan dokumen di dalam bingkai
@@ -2486,7 +2484,7 @@ Choose a file	Pilih berkas
 Change type	Ganti jenis
 Name	Nama
 Expiry date (optional)	Tanggal kedaluwarsa (opsional)
-Checking your document…	Memeriksa dokumen Anda…
+Saving your document…	Menyimpan dokumen Anda…
 Uploading…	Mengunggah…
 Photo taken. Upload it or retake.	Foto sudah diambil. Unggah atau ulangi.
 Passport	Paspor
@@ -2510,7 +2508,34 @@ The page with the owner and vehicle details.	Halaman yang berisi data pemilik da
 Front side of your BPJS card.	Sisi depan kartu BPJS Anda.
 PDF or a photo of the signed contract.	PDF atau foto kontrak yang sudah ditandatangani.
 PDF or a photo of the policy schedule.	PDF atau foto ikhtisar polis.
-Type DELETE to confirm. Your account and every document in LE-DOCS will be erased from our servers, together with the data in this browser.	Ketik DELETE untuk mengonfirmasi. Akun Anda dan semua dokumen di LE-DOCS akan dihapus dari server kami, bersama data di browser ini.
+Type DELETE to confirm. Your account and every document in LE-DOCS will be erased from this browser.	Ketik DELETE untuk mengonfirmasi. Akun Anda dan semua dokumen di LE-DOCS akan dihapus dari peramban ini.
+Available this week	Tersedia minggu ini
+Available today	Tersedia hari ini
+Next opening in 3 days	Jadwal berikutnya 3 hari lagi
+Fully booked this week	Penuh minggu ini
+Your consultations	Konsultasi Anda
+Files can be up to 15 MB.	Ukuran berkas maksimal 15 MB.
+General information, not legal advice. A partner advocate can assess your situation.	Informasi umum, bukan nasihat hukum. Advokat mitra dapat menilai situasi Anda.
+Wages, contracts, termination or severance with an employer.	Upah, kontrak, PHK, atau pesangon dengan pemberi kerja.
+Write down the key dates, amounts and who you spoke to.	Catat tanggal penting, jumlah uang, dan siapa saja yang Anda hubungi.
+Keep your contract, payslips and any messages with your employer.	Simpan kontrak, slip gaji, dan semua pesan dengan pemberi kerja.
+Deposits, rent, repairs or eviction with a landlord or tenant.	Deposit, sewa, perbaikan, atau pengosongan dengan pemilik atau penyewa.
+Collect the lease, payment receipts and photos of the property.	Kumpulkan perjanjian sewa, bukti pembayaran, dan foto properti.
+Put any request to the other side in writing and keep a copy.	Sampaikan permintaan kepada pihak lain secara tertulis dan simpan salinannya.
+Goods or services that were not delivered, faulty or not as described.	Barang atau jasa yang tidak dikirim, rusak, atau tidak sesuai deskripsi.
+Save the order, payment proof and chats with the seller.	Simpan pesanan, bukti pembayaran, dan percakapan dengan penjual.
+Use the platform's complaint or refund process first and note its deadline.	Gunakan dulu proses keluhan atau pengembalian dana di platform dan catat batas waktunya.
+Marriage, divorce, custody, or dividing an estate.	Perkawinan, perceraian, hak asuh, atau pembagian warisan.
+Gather family documents such as the KK, marriage book or birth certificates.	Kumpulkan dokumen keluarga seperti KK, buku nikah, atau akta kelahiran.
+Note who is involved and what has already been agreed.	Catat siapa saja yang terlibat dan apa yang sudah disepakati.
+Loans, agreements or services between individuals.	Pinjaman, perjanjian, atau jasa antarperorangan.
+Keep the signed agreement and proof of every payment.	Simpan perjanjian yang sudah ditandatangani dan bukti setiap pembayaran.
+Write down what was promised and what actually happened.	Catat apa yang dijanjikan dan apa yang sebenarnya terjadi.
+Any other legal question.	Pertanyaan hukum lainnya.
+Describe what happened in date order.	Jelaskan kejadiannya sesuai urutan tanggal.
+Keep every document or message that relates to it.	Simpan semua dokumen atau pesan yang berkaitan.
+This file is no longer stored in this browser.	Berkas ini sudah tidak tersimpan di peramban ini.
+This browser's storage is full. Remove a document first.	Penyimpanan peramban ini penuh. Hapus satu dokumen terlebih dahulu.
 `;
 /* ---------- language: EN / ID ---------- */
 const I18N=new Map(I18N_SRC.split('\n').filter(Boolean).map(l=>l.split('\t').map(x=>x.trim())));
