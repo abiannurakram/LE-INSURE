@@ -8,6 +8,5 @@ export default defineConfig({
   schema: "db/schema.prisma",
   migrations: { path: "db/migrations" },
   // Not env(): it throws when unset, which breaks `prisma generate` (postinstall) on CI/Vercel. Migrate still needs it.
-  // Neon on Vercel: migrations need the direct (unpooled) connection.
-  datasource: { url: process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL ?? "" },
+  datasource: { url: process.env.DATABASE_URL ?? "" },
 });

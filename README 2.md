@@ -31,18 +31,16 @@ le-insure/
 
 1. `npm install` (otomatis menjalankan `prisma generate`).
 2. Salin `.env.example` menjadi `.env`, lalu isi `JWT_SECRET` dan `DOCS_ENC_KEY` (perintah pembuatnya ada di file tersebut).
-3. Jalankan Postgres lokal dengan `npx prisma dev --name le-insure --detach`, salin URL `postgres://` yang tampil ke `DATABASE_URL` di `.env`, lalu `npx prisma migrate dev`.
+3. `npx prisma migrate dev` untuk membuat database SQLite di `db/dev.db`.
 4. `npm run dev`, lalu buka http://localhost:3000.
 5. `npm run test` menjalankan uji unit LE-DOCS.
 
 Catatan:
 - Selama vendor OTP belum dipilih, kode OTP selalu tampil di layar registrasi (matikan dengan `OTP_PREVIEW="false"`). `OTP_PREVIEW="true"` juga menulisnya ke log server. `OTP_MASTER_CODE` (misalnya `123456`) memverifikasi akun apa pun selama testing.
-- Berkas LE-DOCS disimpan terenkripsi (AES-256-GCM) di database, maksimal 4 MB per berkas (batas Vercel). Data bahasa OCR diunduh sekali ke folder sementara saat foto dokumen pertama diperiksa (butuh internet).
+- Berkas LE-DOCS disimpan terenkripsi (AES-256-GCM) di database, maksimal 4 MB per berkas. Data bahasa OCR diunduh sekali ke folder sementara saat foto dokumen pertama diperiksa (butuh internet).
 - Kamera untuk foto dokumen hanya berjalan di `localhost` atau HTTPS (aturan browser).
 - Fitur selain login dan LE-DOCS masih simulasi di browser.
 
-## Deploy ke Vercel
+## Catatan Vercel
 
-1. Di dashboard Vercel: proyek le-insure, lalu **Storage**, **Create Database**, **Neon**, lalu hubungkan ke proyek. `DATABASE_URL` dan `DATABASE_URL_UNPOOLED` terisi otomatis.
-2. Di **Settings**, **Environment Variables**, tambahkan `JWT_SECRET`, `DOCS_ENC_KEY` (buat nilai baru, jangan pakai nilai lokal). Kode OTP tampil di layar tanpa variabel tambahan.
-3. Redeploy. Script `vercel-build` menjalankan `prisma migrate deploy` sebelum `next build`, jadi tabel dibuat otomatis.
+Database SQLite hanya berjalan di komputer sendiri. Di Vercel, tampilan web berjalan, tetapi registrasi, login, dan LE-DOCS tidak bisa menyimpan data, karena Vercel tidak menyediakan disk yang bisa ditulis. Untuk itu nanti perlu database online.

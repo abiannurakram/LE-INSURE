@@ -7,7 +7,7 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "sqlite"
 }
 
 /// auth · product/auth/dt1-register.md, dt2-login.md
@@ -53,7 +53,7 @@ model Document {
   size      Int // bytes of the original file, counted against the quota
   iv        String // base64, AES-GCM nonce
   authTag   String // base64, AES-GCM tag
-  // shortcut: ciphertext in the row (max 4 MB, Vercel body limit); move to object storage (Vercel Blob/S3) if storage grows past the free DB tier.
+  // shortcut: ciphertext in the row (max 4 MB per file); move to object storage (S3 or similar) once files grow.
   data      Bytes
   expiresAt DateTime?
   remind    Boolean   @default(false)
@@ -78,13 +78,4 @@ model DocumentShare {
   document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
 
   @@index([documentId])
-}
-
-/// Neon example form (app/komentar): one free-text comment per row
-model Comment {
-  id        Int      @id @default(autoincrement())
-  comment   String
-  createdAt DateTime @default(now())
-
-  @@map("comments")
 }
