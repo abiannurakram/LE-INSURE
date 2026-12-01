@@ -12,6 +12,7 @@ Catat setiap prompt penting ke agent: tanggal, siapa, agent yang dipakai, prompt
 | 30 Nov 2026 | Abian | Claude Code | Deploy gagal di `npm run vercel-build` | Penyebab: `prisma migrate deploy` gagal karena Neon belum terhubung (`Connection url is empty`). `db/deploy.mjs` menjalankan migrasi hanya jika `DATABASE_URL` ada, jika tidak memberi peringatan. File: `db/deploy.mjs` (baru), `package.json`. |
 | 30 Nov 2026 | Abian | Claude Code | Masukkan contoh kode Neon (form komentar) ke web | Halaman terpisah `/komentar` (bukan `app/page.tsx`, agar situs tidak tergantikan). `@neondatabase/serverless` 1.2.2; `sql(...)` diganti `sql.query(...)` (v1); input divalidasi. Tabel `comments` via model `Comment` + migrasi `add_comments`. File: `app/komentar/page.tsx` (baru), `db/schema.prisma`, `db/migrations/20261130150000_add_comments/`, `package.json`. |
 | 30 Nov 2026 | Abian | Claude Code | Pasang OTP master `123456` untuk testing | `verifyOtp` menerima kode master hanya jika env `OTP_MASTER_CODE` diisi (tidak di-hardcode, agar bisa dimatikan tanpa ubah kode). File: `modules/auth/service.ts`, `.env.example`. Wajib dihapus dari Vercel sebelum pengguna sungguhan mendaftar. |
+| 1 Des 2026 | Abian | Claude Code | Tampilkan kode OTP di layar registrasi (web masih percobaan) | Kode OTP kini tampil kecuali `OTP_PREVIEW="false"` (sebelumnya hanya jika `"true"`, dan variabel itu belum diisi di Vercel). File: `app/api/auth/register/route.ts`, `app/api/auth/otp/route.ts`, `.env.example`, `README 2.md`. |
 
 ## Contoh prompt fitur pertama
 

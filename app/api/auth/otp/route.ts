@@ -5,5 +5,6 @@ import { handle } from "@/shared/http";
 export const POST = (req: Request) =>
   handle(async () => {
     const { code } = await resendOtp(otpInput.parse(await req.json()));
-    return Response.json({ previewCode: process.env.OTP_PREVIEW === "true" ? code : undefined });
+    // shortcut: no SMS/email vendor yet, so the code is shown on screen unless OTP_PREVIEW="false". Turn off once a vendor sends it.
+    return Response.json({ previewCode: process.env.OTP_PREVIEW !== "false" ? code : undefined });
   });

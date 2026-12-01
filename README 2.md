@@ -36,7 +36,7 @@ le-insure/
 5. `npm run test` menjalankan uji unit LE-DOCS.
 
 Catatan:
-- Selama vendor OTP belum dipilih, `OTP_PREVIEW="true"` menampilkan kode OTP di layar dan di log server.
+- Selama vendor OTP belum dipilih, kode OTP selalu tampil di layar registrasi (matikan dengan `OTP_PREVIEW="false"`). `OTP_PREVIEW="true"` juga menulisnya ke log server. `OTP_MASTER_CODE` (misalnya `123456`) memverifikasi akun apa pun selama testing.
 - Berkas LE-DOCS disimpan terenkripsi (AES-256-GCM) di database, maksimal 4 MB per berkas (batas Vercel). Data bahasa OCR diunduh sekali ke folder sementara saat foto dokumen pertama diperiksa (butuh internet).
 - Kamera untuk foto dokumen hanya berjalan di `localhost` atau HTTPS (aturan browser).
 - Fitur selain login dan LE-DOCS masih simulasi di browser.
@@ -44,5 +44,5 @@ Catatan:
 ## Deploy ke Vercel
 
 1. Di dashboard Vercel: proyek le-insure, lalu **Storage**, **Create Database**, **Neon**, lalu hubungkan ke proyek. `DATABASE_URL` dan `DATABASE_URL_UNPOOLED` terisi otomatis.
-2. Di **Settings**, **Environment Variables**, tambahkan `JWT_SECRET`, `DOCS_ENC_KEY` (buat nilai baru, jangan pakai nilai lokal) dan `OTP_PREVIEW="true"`.
+2. Di **Settings**, **Environment Variables**, tambahkan `JWT_SECRET`, `DOCS_ENC_KEY` (buat nilai baru, jangan pakai nilai lokal). Kode OTP tampil di layar tanpa variabel tambahan.
 3. Redeploy. Script `vercel-build` menjalankan `prisma migrate deploy` sebelum `next build`, jadi tabel dibuat otomatis.
