@@ -36,6 +36,7 @@ const VENDOR_SCRIPTS = [
 ];
 
 /** Our own behaviour script (public/le-insure/app.js). */
+const HELP_SCRIPT = "/le-insure/help.js"; // Help Center articles, read by app.js
 const APP_SCRIPT = "/le-insure/app.js";
 
 /** Adds one <script> tag and resolves when it has loaded (or failed). */
@@ -64,6 +65,7 @@ function bootLeInsure(): Promise<void> {
     booting = (async () => {
       installLocalDb(); // app.js reads and writes its data through window.leDB
       for (const src of VENDOR_SCRIPTS) await loadScript(src);
+      await loadScript(HELP_SCRIPT);
       await loadScript(APP_SCRIPT);
     })();
   }
@@ -1586,7 +1588,7 @@ function HelpCenterView() {
               How can we{" "}
               <em>help you today?</em>
             </h1>
-            <p>Guides for registration, account verification, the Legal Protection Plan, documents, claims and using the platform.</p>
+            <p>Answers about your account, our services, claims and payments, and getting help, plus the full Privacy Policy and Terms &amp; Conditions.</p>
             <label className="hc-search">
               <svg width="20" height="20"><use href="#i-search" /></svg>
               <input type="search" id="hcQ" placeholder="Search for answers" aria-label="Search help articles" />

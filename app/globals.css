@@ -2226,3 +2226,19 @@ h2 { font-size: clamp(32px, 3.4vw, 40px); }
   border-radius: 6px; background: rgba(36, 9, 15, .75); color: #F7EFE6; font: 600 12px/1.4 var(--body); }
 .cap-off { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 24px; text-align: center; color: #F5E8E1; font-size: 14px; }
 @media (max-width: 560px) { .dt-grid { grid-template-columns: 1fr; } }
+
+/* ============================================================
+   10. Help Center articles (public/le-insure/help.js)
+   Answers can hold several paragraphs and lists.
+   ============================================================ */
+.pg-faq .hc-a{padding-bottom:18px;color:var(--muted);font-size:15px}
+.pg-faq .hc-a p{padding:0}
+.hc-a>*+*,.bm p+p,.bm p+ul,.bm p+ol{margin-top:8px}
+.hc-a ul,.hc-a ol,.bm ul,.bm ol{padding-left:20px}
+.hc-a ul,.bm ul{list-style:disc}
+.hc-a ol,.bm ol{list-style:decimal}
+.hc-a li+li{margin-top:4px}
+.hc-a b{color:var(--text)}
+.hc-dark .pg-faq .hc-a{color:var(--on-stage-muted)}
+.hc-dark .hc-a b{color:var(--on-stage)}
+.modal .hc-legal{margin-top:14px;max-height:min(60vh,560px);overflow-y:auto;overscroll-behavior:contain;padding-right:4px}

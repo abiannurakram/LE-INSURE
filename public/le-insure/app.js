@@ -508,8 +508,8 @@ function ask2fa(done){const m=user.verif.twofa;
 $('#forgot').addEventListener('click',()=>{const em=$('#lEmail').value.trim();toast(isEmail(em)?`Preview: a reset link would go to ${em}.`:'Enter your email first, then tap Forgot password.')});
 $$('[data-sso]').forEach(b=>b.addEventListener('click',()=>toast(`${b.textContent} sign-in isn't available in this preview.`)));
 document.addEventListener('click',e=>{const b=e.target.closest('[data-legal]');if(!b)return;e.preventDefault();
-  const t=b.dataset.legal==='terms'?['Terms of Service','Le-Insure is a technology platform. Insurance is provided by OJK-licensed insurers, legal services by partner advocates, and deeds by partner notaries. Le-Insure does not give legal advice or guarantee legal outcomes. The full terms will be published before launch.']:['Privacy Policy','Your documents are encrypted and shared only with your permission. We follow Indonesia\'s Personal Data Protection Law (UU PDP). The full policy will be published before launch.'];
-  openModal(`<div class="mh"><h3 id="mTitle">${t[0]}</h3>${X}</div><p class="note" style="font-size:15px">${t[1]}</p>`)});
+  const k=b.dataset.legal==='terms'?'terms':'privacy',t=HC_T.find(x=>x[0]===k);
+  openModal(`<div class="mh"><h3 id="mTitle">${L(t[1],t[2])}</h3>${X}</div><p class="note" style="font-size:15px">${L(t[5],t[6])}</p><div class="pg-faq hc-legal" data-lenis-prevent>${HC.filter(f=>f[0]===k).map(f=>`<details><summary>${L(f[1],f[3])}</summary><div class="hc-a">${L(f[2],f[4])}</div></details>`).join('')}</div>`);modal.classList.add('wide')});
 
 /* logout */
 function askLogout(){
@@ -1183,33 +1183,21 @@ function spaceBg(cv){if(!cv||cv.dataset.on)return;cv.dataset.on=1;const c=cv.get
   $('#pgEmp').addEventListener('click',()=>{openModal(`<div class="mh"><h3 id="mTitle">Employee Package</h3>${X}</div><p class="note" style="font-size:14.5px">Tell us about your company and we will get in touch.</p><form class="dz-form" id="empF" novalidate><label>Company name<input id="empC" autocomplete="organization"></label><label>Work email<input id="empE" type="email" autocomplete="email"></label><label>Number of employees<select id="empN"><option>Under 50</option><option>50 to 250</option><option>250 to 1,000</option><option>Over 1,000</option></select></label><button class="btn" type="submit">Send</button></form>`);
     $('#empF').onsubmit=e=>{e.preventDefault();if(!$('#empC').value.trim()||!/\S+@\S+\.\S+/.test($('#empE').value)){toast('Enter your company name and a valid work email.');return}closeModal();toast('Thanks. Our team will contact you within 2 working days.')}})})();
 /* ---------- help center, chatbot, support ---------- */
-const HC_T=[['reg','Registration','Registrasi','i-user'],['ver','Account verification','Verifikasi akun','i-id'],['lpp','Legal Protection Plan','Legal Protection Plan','i-shield'],['doc','Documents','Dokumen','i-doc'],['clm','Claims','Klaim','i-scale'],['use','Using the platform','Penggunaan platform','i-gear']];
-const HC=[
- ['reg','How do I create an account?','Tap Register, then enter your full name, email, phone number and a password. We send a 6-digit code to your email or phone to confirm it is you.','Bagaimana cara membuat akun?','Ketuk Daftar, lalu isi nama lengkap, email, nomor telepon dan kata sandi. Kami mengirim kode 6 digit ke email atau ponsel Anda untuk memastikan itu Anda.',['register','sign up','create','account','daftar','akun']],
- ['reg','I did not receive the verification code.','Wait one minute, check your spam folder, then tap Resend. You can also switch between email and SMS on the same screen.','Saya tidak menerima kode verifikasi.','Tunggu satu menit, periksa folder spam, lalu ketuk Kirim ulang. Anda juga bisa beralih antara email dan SMS di layar yang sama.',['code','otp','sms','kode']],
- ['ver','Why do I need two-factor authentication?','A second step at sign-in protects your documents even if your password leaks. You can use a passkey or an authenticator app.','Kenapa saya perlu autentikasi dua langkah?','Langkah kedua saat masuk melindungi dokumen Anda walaupun kata sandi bocor. Anda bisa memakai passkey atau aplikasi autentikator.',['2fa','two-factor','passkey','authenticator','dua langkah']],
- ['ver','What is e-KYC and when do I need it?','e-KYC checks your KTP and a quick face scan. It is needed for partner advocates, the Legal Protection Plan and LE-LEGACY.','Apa itu e-KYC dan kapan saya membutuhkannya?','e-KYC memeriksa KTP dan pindai wajah singkat. Ini dibutuhkan untuk advokat mitra, Legal Protection Plan dan LE-LEGACY.',['kyc','ktp','face','identity','verify','verifikasi','wajah']],
- ['lpp','What does the Legal Protection Plan cover?','Legal costs for employment, rental housing, consumer and digital transaction, and personal contract disputes, up to the limits in the policy.','Apa yang ditanggung Legal Protection Plan?','Biaya hukum untuk sengketa ketenagakerjaan, sewa hunian, transaksi konsumen dan digital, serta kontrak pribadi, sampai batas di polis.',['cover','coverage','lpp','insurance','tanggung','asuransi']],
- ['lpp','Who issues the policy?','An OJK-licensed insurance partner issues the policy and decides claims. Le-Insure does not underwrite insurance.','Siapa yang menerbitkan polis?','Mitra asuransi berizin OJK menerbitkan polis dan memutuskan klaim. Le-Insure tidak menanggung risiko asuransi.',['insurer','ojk','policy','polis']],
- ['doc','Is LE-DOCS secure?','Files are encrypted and shared only when you choose. Every share has an end date and can be revoked in Privacy.','Apakah LE-DOCS aman?','File dienkripsi dan hanya dibagikan saat Anda memilih. Setiap akses berbagi punya tanggal berakhir dan bisa dicabut di Privasi.',['docs','document','vault','secure','dokumen','aman']],
- ['doc','Can LE-LEGACY make my will?','No. LE-LEGACY organizes your assets and beneficiaries. A will or deed is made with a notary under the law.','Apakah LE-LEGACY bisa membuat wasiat?','Tidak. LE-LEGACY merapikan aset dan ahli waris Anda. Wasiat atau akta dibuat bersama notaris sesuai hukum.',['will','legacy','notary','wasiat','notaris']],
- ['clm','How do I make a claim?','Notify the insurer through Le-Insure as soon as a covered dispute starts, prepare your documents, then the insurer reviews and decides.','Bagaimana cara mengajukan klaim?','Beri tahu asuransi lewat Le-Insure segera setelah sengketa yang ditanggung dimulai, siapkan dokumen, lalu asuransi meninjau dan memutuskan.',['claim','klaim']],
- ['clm','What if my claim is declined?','Ask the insurer to review the decision. If you are still not satisfied, you can use the OJK consumer complaint service.','Bagaimana jika klaim saya ditolak?','Minta asuransi meninjau ulang keputusan. Jika masih belum puas, Anda bisa memakai layanan pengaduan konsumen OJK.',['declined','rejected','complaint','ditolak','pengaduan']],
- ['use','How do I find an advocate?','Open My Protection, then Find an Advocate. Filter by field and city, and see each fee before you book.','Bagaimana cara mencari advokat?','Buka My Protection, lalu Find an Advocate. Saring berdasarkan bidang dan kota, dan lihat biayanya sebelum memesan.',['advocate','lawyer','advokat','pengacara']],
- ['use','How much does Le-Insure cost?','Basic is free. Plus is Rp29,000 per month. The Employee Package is Rp15,000 per employee per month, paid by the employer.','Berapa biaya Le-Insure?','Basic gratis. Plus Rp29.000 per bulan. Paket Karyawan Rp15.000 per karyawan per bulan, dibayar pemberi kerja.',['price','cost','plan','harga','biaya','paket']]];
+/* Help Center articles: public/le-insure/help.js (FAQ, Privacy Policy, Terms & Conditions) */
+const HC_T=window.LE_HC_T,HC=window.LE_HC,hcDoc=k=>(HC_T.find(t=>t[0]===k)||[])[4];
 let LANG=store.get('li-lang')||'en';
 const L=(en,id)=>LANG==='id'?id:en;
 (function(){const tp=$('#hcTopics');if(!tp)return;let cat='';
   const draw=()=>{const q=($('#hcQ').value||'').toLowerCase().trim();tp.innerHTML=HC_T.map(([k,en,id,ic])=>`<button type="button" class="hc-t${cat===k?' on':''}" data-hc="${k}"><span class="pg-ic">${IC(ic,20)}</span><b>${L(en,id)}</b><small>${HC.filter(f=>f[0]===k).length} ${L('articles','artikel')}</small></button>`).join('');
-    const list=HC.filter(f=>(!cat||f[0]===cat)&&(!q||(f[1]+f[2]+f[3]+f[4]+f[5].join(' ')).toLowerCase().includes(q)));
+    const list=HC.filter(f=>(cat?f[0]===cat:q||!hcDoc(f[0]))&&(!q||(f[1]+f[2]+f[3]+f[4]+f[5].join(' ')).toLowerCase().includes(q)));const t=HC_T.find(x=>x[0]===cat);
     $('#hcH').textContent=cat?L(HC_T.find(t=>t[0]===cat)[1],HC_T.find(t=>t[0]===cat)[2]):L('Frequently asked questions','Pertanyaan yang sering diajukan');
-    $('#hcFaq').innerHTML=list.map(f=>`<details><summary>${L(f[1],f[3])}</summary><p>${L(f[2],f[4])}</p></details>`).join('')||`<p class="pg-lede">${L('No answers match. Try the assistant or contact support.','Tidak ada jawaban yang cocok. Coba asisten atau hubungi dukungan.')}</p>`};
-  tp.addEventListener('click',e=>{const b=e.target.closest('[data-hc]');if(!b)return;cat=cat===b.dataset.hc?'':b.dataset.hc;draw()});$('#hcQ').addEventListener('input',draw);window.hcDraw=draw;draw();
+    $('#hcFaq').innerHTML=(t&&t[4]?`<p class="pg-lede">${L(t[5],t[6])}</p>`:'')+list.map(f=>`<details><summary>${L(f[1],f[3])}</summary><div class="hc-a">${L(f[2],f[4])}</div></details>`).join('')||`<p class="pg-lede">${L('No answers match. Try the assistant or contact support.','Tidak ada jawaban yang cocok. Coba asisten atau hubungi dukungan.')}</p>`};
+  tp.addEventListener('click',e=>{const b=e.target.closest('[data-hc]');if(!b)return;cat=cat===b.dataset.hc?'':b.dataset.hc;draw()});$('#hcQ').addEventListener('input',draw);window.hcDraw=draw;window.hcOpen=k=>{cat=k;$('#hcQ').value='';draw()};draw();
   // chatbot
   const bot=$('#bot'),log=$('#botLog');let greeted=false;
   const say=(t,me)=>{log.insertAdjacentHTML('beforeend',`<div class="bm${me?' me':''}">${t}</div>`);log.scrollTop=log.scrollHeight};
-  const chips=()=>{$('#botChips').innerHTML=HC_T.map(([k,en,id])=>`<button type="button" data-bt="${k}">${L(en,id)}</button>`).join('')};
-  const open=()=>{bot.hidden=false;requestAnimationFrame(()=>bot.classList.add('show'));chips();if(!greeted){greeted=true;say(L('Hi, I am the Le-Insure assistant. Ask me about registration, verification, the Legal Protection Plan, documents, claims or using the platform.','Halo, saya asisten Le-Insure. Tanyakan soal registrasi, verifikasi, Legal Protection Plan, dokumen, klaim atau penggunaan platform.'))}setTimeout(()=>$('#botI').focus(),100)};
+  const chips=()=>{$('#botChips').innerHTML=HC_T.filter(t=>!t[4]).map(([k,en,id])=>`<button type="button" data-bt="${k}">${L(en,id)}</button>`).join('')};
+  const open=()=>{bot.hidden=false;requestAnimationFrame(()=>bot.classList.add('show'));chips();if(!greeted){greeted=true;say(L('Hi, I am the Le-Insure assistant. Ask me about your account, our services, claims and payments, getting help, privacy or our terms.','Halo, saya asisten Le-Insure. Tanyakan soal akun, layanan kami, klaim dan pembayaran, bantuan, privasi, atau syarat dan ketentuan.'))}setTimeout(()=>$('#botI').focus(),100)};
   const close=()=>{bot.classList.remove('show');setTimeout(()=>bot.hidden=true,250)};
   const answer=q=>{const w=q.toLowerCase();let best=null,sc=0;HC.forEach(f=>{let s=f[5].filter(k=>w.includes(k)).length*3;(f[1]+' '+f[3]).toLowerCase().split(/\W+/).forEach(t=>{if(t.length>4&&w.includes(t))s++});if(s>sc){sc=s;best=f}});
     setTimeout(()=>{if(best&&sc>=2)say(`<b>${L(best[1],best[3])}</b><br>${L(best[2],best[4])}`);else say(L('I am not sure about that one. You can <a href="#support">contact our support team</a> and a person will help you.','Saya belum yakin soal itu. Anda bisa <a href="#support">menghubungi tim dukungan</a> dan petugas kami akan membantu.'))},450)};
@@ -1516,7 +1504,7 @@ Advocate consultation included	Termasuk konsultasi advokat
 Rp29,000 / month	Rp29.000 / bulan
 Rp15,000 / employee / month	Rp15.000 / karyawan / bulan
 The Legal Protection Plan is insurance and can be added to any plan once it launches.	Legal Protection Plan adalah produk asuransi dan bisa ditambahkan ke paket apa pun setelah diluncurkan.
-Guides for registration, account verification, the Legal Protection Plan, documents, claims and using the platform.	Panduan tentang pendaftaran, verifikasi akun, Legal Protection Plan, dokumen, klaim, dan penggunaan platform.
+Answers about your account, our services, claims and payments, and getting help, plus the full Privacy Policy and Terms & Conditions.	Jawaban seputar akun, layanan kami, klaim dan pembayaran, serta bantuan, lengkap dengan Kebijakan Privasi dan Syarat dan Ketentuan.
 Registration	Pendaftaran
 Account verification	Verifikasi akun
 Claims	Klaim
@@ -2284,7 +2272,7 @@ Go to my dashboard	Buka dashboard saya
 Good	Baik
 Good password.	Kata sandi baik.
 Great	Sangat baik
-Hi, I am the Le-Insure assistant. Ask me about registration, verification, the Legal Protection Plan, documents, claims or using the platform.	Halo, saya asisten Le-Insure. Tanyakan soal registrasi, verifikasi, Legal Protection Plan, dokumen, klaim, atau penggunaan platform.
+Hi, I am the Le-Insure assistant. Ask me about your account, our services, claims and payments, getting help, privacy or our terms.	Halo, saya asisten Le-Insure. Tanyakan soal akun, layanan kami, klaim dan pembayaran, bantuan, privasi, atau syarat dan ketentuan.
 Hide password	Sembunyikan kata sandi
 High	Tinggi
 Low	Rendah
