@@ -72,8 +72,8 @@ export async function resendOtp(input: z.infer<typeof otpInput>) {
 /** Checks the OTP and marks the account as verified. */
 export async function verifyOtp(input: z.infer<typeof verifyInput>) {
   const user = await db.user.findUnique({ where: { email: input.email } });
-  // shortcut: testing-only master OTP, off unless OTP_MASTER_CODE is set. Remove the variable before real users sign up.
-  const master = process.env.OTP_MASTER_CODE;
+  // shortcut: testing-only master OTP, 123456 unless OTP_MASTER_CODE says otherwise. Set OTP_MASTER_CODE="" to turn it off before real users sign up.
+  const master = process.env.OTP_MASTER_CODE ?? "123456";
   if (user && master && input.code === master) {
     await db.otpCode.updateMany({ where: { userId: user.id, usedAt: null }, data: { usedAt: new Date() } });
     return db.user.update({ where: { id: user.id }, data: { contactVerifiedAt: new Date() } });
