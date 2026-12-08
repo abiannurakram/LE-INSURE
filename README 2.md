@@ -24,22 +24,32 @@ le-insure/
 
 1. Baca `project/status.md`. Lingkup MVP belum ditetapkan.
 2. Setelah lingkup disepakati, buat aplikasi Next.js di folder ini (lihat `product/_general/tech-stack.md`).
-3. Tidak ada `.env` yang perlu disiapkan: data disimpan di peramban (lihat "Menjalankan aplikasi").
+3. Siapkan `.env` dan database (lihat "Menjalankan aplikasi").
 4. Kerjakan satu fitur per prompt. Contoh prompt ada di `project/prompt-log.md`.
 
 ## Menjalankan aplikasi
 
-1. `npm install`, lalu `npm run dev`, dan buka http://localhost:3000. Tidak perlu database atau file `.env`.
-2. `npm run build` membuat versi produksi; semua halaman statis, jadi bisa langsung di-deploy ke Vercel.
-3. `npm run test` menjalankan uji unit penyimpanan (`shared/local-db.test.mjs`).
+Data disimpan di Postgres (Neon di Vercel). Lokal:
 
-Cara kerja data (tanpa server):
-- `shared/local-db.ts` menyimpan akun, sesi, dan data dashboard per akun (kasus, laporan triage, booking advokat, pengaturan) di `localStorage` dengan kunci `le_insure_db`. Saat pertama dibuka, data contoh (advokat mitra, kategori Legal Triage) diisi otomatis.
-- Berkas LE-DOCS disimpan di IndexedDB peramban (`le_insure_files`), maksimal 15 MB per berkas. Unduhan memberi berkas aslinya.
-- Kata sandi dan kode OTP hanya disimpan sebagai hash. Kode OTP tampil di layar registrasi; `123456` juga diterima selama masa percobaan.
+1. Salin `.env.example` menjadi `.env`, lalu isi `JWT_SECRET` dan `DOCS_ENC_KEY` (perintah pembuatnya ada di file itu).
+2. Isi `DATABASE_URL`: URL Neon (Neon > Connection string), atau jalankan `npx prisma dev` untuk Postgres lokal dan salin URL yang dicetaknya.
+3. `npm install`, lalu `npx prisma migrate deploy` (membuat tabel), lalu `npm run dev`, dan buka http://localhost:3000.
+4. `npm run test` menjalankan uji unit (cek jenis berkas, pembacaan kolom OCR, enkripsi).
+
+Deploy ke Vercel dengan Neon:
+
+1. Vercel > proyek > **Storage** > Connect Database > **Neon** (buat baru atau pilih yang sudah ada), centang Production dan Preview. Ini mengisi `DATABASE_URL` dan `DATABASE_URL_UNPOOLED`.
+2. Vercel > Settings > **Environment Variables**, untuk Production: `JWT_SECRET` dan `DOCS_ENC_KEY` (32 byte base64), `OTP_MASTER_CODE` = `123456` selama masa percobaan (hapus sebelum pengguna sungguhan mendaftar).
+3. Deployments > ⋯ > **Redeploy**. Script `vercel-build` menjalankan `prisma migrate deploy`, jadi tabel dibuat otomatis.
+
+Cara kerja data:
+- `app/api/*` adalah backend; `shared/api-client.ts` memasangnya sebagai `window.leDB` untuk `public/le-insure/app.js`.
+- Tabel: `User`, `OtpCode`, `Document`, `DocumentShare`, `Dashboard` (kasus, laporan triage, booking advokat, pengaturan per akun). Skema: `db/schema.prisma`.
+- Kata sandi dan OTP hanya disimpan sebagai hash bcrypt. Kode OTP tampil di layar registrasi (tidak ada pengirim email/SMS).
+- Berkas LE-DOCS disimpan terenkripsi AES-256-GCM di database, maksimal 4 MB (batas body Vercel).
+- OCR (tesseract.js): foto dokumen dibaca di server. Foto yang bukan dokumen yang dipilih ditolak. Kolom yang terbaca (mis. NIK, Nama) disimpan terenkripsi dan ditampilkan lewat tombol "Data OCR" di LE-DOCS.
 
 Batasan (versi demo):
-- Data hanya ada di peramban yang dipakai. Peramban atau perangkat lain tidak melihat akun yang sama, dan menghapus data situs menghapus semuanya.
-- Data bisa dibaca lewat DevTools di komputer yang sama, dan berkas LE-DOCS tidak dienkripsi. Sebelum dipakai pengguna sungguhan, pindahkan ke backend dengan penyimpanan terenkripsi (AGENTS.md, UU PDP).
-- Foto dokumen memakai bingkai sesuai bentuk dokumen, tetapi isinya tidak diperiksa.
+- OCR mencocokkan kata kunci dan membaca baris "Label : nilai". Ini tidak membuktikan dokumen asli dan bisa salah baca; untuk e-KYC sungguhan pakai vendor (status.md).
+- Unggahan foto pertama setelah server dingin lebih lama karena data bahasa OCR diunduh dulu.
 - Kamera untuk foto dokumen hanya berjalan di `localhost` atau HTTPS (aturan browser).

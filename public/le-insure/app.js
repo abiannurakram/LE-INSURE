@@ -294,9 +294,9 @@ $('#openSearch').addEventListener('click',()=>{
 const store={get(k,s){try{const v=(s?sessionStorage:localStorage).getItem(k);return v?JSON.parse(v):null}catch(e){return null}},set(k,v,s){try{(s?sessionStorage:localStorage).setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k);sessionStorage.removeItem(k)}catch(e){}}};
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let user=store.get('li-user'), session=false;
-/* data: window.leDB (shared/local-db.ts) keeps accounts, the session and dashboard data in this browser. */
+/* data: window.leDB (shared/api-client.ts) calls app/api; accounts, documents and dashboard data are stored in Neon. */
 async function api(path,opt={}){
-  const r=await window.leDB.request(path,opt),j=r.data;/* shared/local-db.ts: the data lives in this browser */
+  const r=await window.leDB.request(path,opt),j=r.data;
   if(r.status>=400){if(r.status===401&&session){session=false;syncNav();if(curView==='dashboard')route('login')}throw new Error(j.error||'Something went wrong. Try again.')}
   return j}
 /* keep the local-only preview flags (2FA, e-KYC) when the same person signs in again */
@@ -562,16 +562,23 @@ const mkD=()=>({v:4,plan:'Basic',budget:1000000,payMethod:'BCA •••• 4821
 function loadDash(){let d=window.leDB.dash();if(!d||d.v!==4)d=mkD();d.docs=[];return d}
 let D=loadDash();
 const fmtSize=b=>b<1048576?Math.max(1,Math.round(b/1024))+' KB':(b/1048576).toFixed(1)+' MB';
-const toDoc=d=>({id:d.id,n:d.name,c:d.category,t:d.docType,e:d.expiresAt,s:fmtSize(d.size),sh:d.shares.map(x=>[x.recipient,'Until '+fmtDate(x.until),x.id]),rem:d.remind});
+const toDoc=d=>({id:d.id,n:d.name,c:d.category,t:d.docType,e:d.expiresAt,s:fmtSize(d.size),sh:d.shares.map(x=>[x.recipient,'Until '+fmtDate(x.until),x.id]),rem:d.remind,o:d.hasOcr});
 function loadDocs(){return api('/docs').then(r=>{D.docs=r.docs.map(toDoc)}).catch(err=>toast(err.message))}
 /* ---------- LE-DOCS: guided upload. Each document type has a frame shaped like the real document. ---------- */
 let crFile=null,camStream=null,docTypes=null;
 function stopCam(){if(camStream){camStream.getTracks().forEach(x=>x.stop());camStream=null}}
 const getTypes=()=>docTypes?Promise.resolve(docTypes):api('/docs/types').then(t=>docTypes=t);
-function uploadDoc(file,{type,name,expiresAt}){if(file.size>15*1024*1024)return Promise.reject(new Error("Files can be up to 15 MB."));const f=new FormData();f.append('file',file);f.append('docType',type);if(name)f.append('name',name);if(expiresAt)f.append('expiresAt',expiresAt);
+function uploadDoc(file,{type,name,expiresAt}){if(file.size>4*1024*1024)return Promise.reject(new Error("Files can be up to 4 MB."));const f=new FormData();f.append('file',file);f.append('docType',type);if(name)f.append('name',name);if(expiresAt)f.append('expiresAt',expiresAt);
   return api('/docs',{method:'POST',body:f}).then(({doc})=>{D.docs.unshift(toDoc(doc));if(curView==='dashboard'&&tab==='docs')renderDash();return doc})}
 async function downloadDoc(d){const {blob,filename:name}=await window.leDB.download(d.id);
   const u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+/* what OCR read from a document photo: labelled fields, then the full text */
+function showOcr(d){api(`/docs/${d.id}/ocr`).then(({fields,text})=>{
+  const html=`<div class="mh"><h3 id="mTitle">${L('Data read from','Data yang dibaca dari')} ${esc(d.n)}</h3>${X}</div>
+  <p class="note" style="font-size:14px">${L('Read automatically by OCR, so mistakes are possible. Check it against the original document.','Dibaca otomatis dengan OCR, jadi kesalahan baca mungkin terjadi. Cocokkan dengan dokumen asli.')}</p>
+  <div class="ocr-w" data-lenis-prevent>${fields.length?`<table class="ocr-t"><tbody>${fields.map(([k,v])=>`<tr><th scope="row">${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</tbody></table>`:`<p class="note">${L('No labelled fields were found. See the full text below.','Tidak ada kolom berlabel yang ditemukan. Lihat teks lengkap di bawah.')}</p>`}
+  <details class="ocr-raw"><summary>${L('Full text','Teks lengkap')}</summary><pre>${esc(text)||'—'}</pre></details></div>`;
+  if(ov.hidden)openModal(html);else modal.innerHTML=html;modal.classList.add('wide')}).catch(err=>toast(err.message))}
 function openDocUpload(o={}){getTypes().then(T=>o.type?docStep(T,o.type,o):docPick(T,o)).catch(err=>toast(err.message))}
 function docPick(T,o){stopCam();
   const html=`<div class="mh"><h3 id="mTitle">Add a document</h3>${X}</div><p class="note" style="font-size:14.5px">Choose what you are adding. Each document type has its own camera frame.</p>
@@ -598,9 +605,9 @@ function docStep(T,k,o){stopCam();const t=T[k];
   $('#dtFile').onchange=e=>{const f=e.target.files[0];if(!f)return;if(t.photo){stopCam();show(f);$('#capShot').textContent='Use camera'}ready(f,`Selected: ${f.name}`)};
   const back=$('#dtBack');if(back)back.onclick=()=>docPick(T,o);
   if(t.photo)startCam(t.ratio,f=>{if(f){show(f);ready(f,'Photo taken. Upload it or retake.')}else ready(null)});
-  $('#dtF').onsubmit=ev=>{ev.preventDefault();if(!file)return;go.disabled=true;go.textContent=t.photo?'Saving your document…':'Uploading…';err.textContent='';
+  $('#dtF').onsubmit=ev=>{ev.preventDefault();if(!file)return;go.disabled=true;go.textContent=t.photo?L('Reading your document…','Membaca dokumen Anda…'):'Uploading…';err.textContent='';
     uploadDoc(file,{type:k,name:$('#dtN').value.trim(),expiresAt:$('#dtE')?.value||''})
-      .then(()=>{closeModal();toast(`${t.label} saved to LE-DOCS.`);o.done&&o.done()})
+      .then(doc=>{toast(`${t.label} saved to LE-DOCS.`);o.done&&o.done();if(doc.hasOcr)showOcr(toDoc(doc));else closeModal()})
       .catch(e=>{err.textContent=e.message;go.disabled=false;go.textContent='Upload'})}}
 /* camera with a frame in the document's shape; the photo is cropped to exactly the frame */
 function startCam(ratio,onShot){
@@ -812,7 +819,7 @@ const ACC={
 
 function drawDocs(){const el=$('#docList');if(!el)return;const q=($('#docQ').value||'').toLowerCase();
   const rows=D.docs.filter(d=>(!sub||d.c===sub)&&(!q||d.n.toLowerCase().includes(q)||DOCCAT[d.c][0].toLowerCase().includes(q)));
-  el.innerHTML=rows.length?rows.map(d=>{const n=d.e?Math.ceil((new Date(d.e)-today)/864e5):null;return `<div class="dz-doc"><span class="ti">${IC(DOCCAT[d.c][2],18)}</span><span><b>${esc(d.n)}</b><small>${DOCCAT[d.c][0]} · ${d.s}${d.sh.length?` · shared with ${d.sh.length}`:''}</small></span>${n===null?chip('info','No expiry'):n<0?chip(false,'Expired'):n<=60?chip(false,`${n} days left`):chip(true,'Valid')}<span class="dz-da"><button type="button" class="ib" data-act="dl" data-i="${d.id}" aria-label="Download ${esc(d.n)}">${IC('i-down',17)}</button><button type="button" class="ib" data-act="share" data-i="${d.id}" aria-label="Share ${esc(d.n)}">${IC('i-share',17)}</button><button type="button" class="ib" data-act="deldoc" data-i="${d.id}" aria-label="Remove ${esc(d.n)}">${IC('i-plus',17)}</button></span></div>`}).join(''):`<p class="dz-m">No documents match.</p>`}
+  el.innerHTML=rows.length?rows.map(d=>{const n=d.e?Math.ceil((new Date(d.e)-today)/864e5):null;return `<div class="dz-doc"><span class="ti">${IC(DOCCAT[d.c][2],18)}</span><span><b>${esc(d.n)}</b><small>${DOCCAT[d.c][0]} · ${d.s}${d.sh.length?` · shared with ${d.sh.length}`:''}</small></span>${n===null?chip('info','No expiry'):n<0?chip(false,'Expired'):n<=60?chip(false,`${n} days left`):chip(true,'Valid')}<span class="dz-da">${d.o?`<button type="button" class="ib" data-act="ocr" data-i="${d.id}" aria-label="${L('OCR data of','Data OCR')} ${esc(d.n)}" title="${L('OCR data','Data OCR')}">${IC('i-scan',17)}</button>`:''}<button type="button" class="ib" data-act="dl" data-i="${d.id}" aria-label="Download ${esc(d.n)}">${IC('i-down',17)}</button><button type="button" class="ib" data-act="share" data-i="${d.id}" aria-label="Share ${esc(d.n)}">${IC('i-share',17)}</button><button type="button" class="ib" data-act="deldoc" data-i="${d.id}" aria-label="Remove ${esc(d.n)}">${IC('i-plus',17)}</button></span></div>`}).join(''):`<p class="dz-m">No documents match.</p>`}
 function drawAdv(){const f=$('#advF').value,c=$('#advC').value;$('#advList').innerHTML=ADV.filter(a=>(!f||a[1]===f)&&(!c||a[2]===c)).map((a,i)=>`<div class="dz-card adv"><span class="dz-av">${initials(a[0].replace('Adv. ',''))}</span><div><b>${a[0]}</b><small>${a[1]} · ${a[2]} · ${a[4]} years</small><p>${chip(true,'Verified partner')} ${chip(a[5].startsWith('Fully')?'mid':'info',a[5])}</p></div><div class="adv-f"><span class="num">${rp(a[3])}</span><small>per 60-min consultation</small><button class="btn sm" data-act="book" data-i="${ADV.indexOf(a)}">Book</button></div></div>`).join('')||'<p class="dz-m">No advocates match these filters.</p>'}
 function notify(t,h,b){D.notifs.unshift({id:Date.now(),t,h,b,at:addDays(0),r:false})}
 function renderDash(){
@@ -874,6 +881,7 @@ $('#dash').addEventListener('click',e=>{const t=e.target;
   else if(act==='readAll'){D.notifs.forEach(n=>n.r=true);saveD();renderDash()}
   else if(act==='book'){const v=ADV[+i];openModal(`<div class="mh"><h3 id="mTitle">Book ${esc(v[0])}</h3>${X}</div><p class="note" style="font-size:14.5px">${v[1]} · ${rp(v[3])} advocate fee + Rp25,000 platform fee</p><div class="dz-slots">${[1,2,3].flatMap(d=>['10:00','14:00'].map(h=>`<button type="button" data-slot="${fmtDate(addDays(d))} ${h}">${fmtDate(addDays(d))}<b>${h}</b></button>`)).join('')}</div><p class="mhint">Preview: no payment is taken.</p>`);
     $$('[data-slot]',modal).forEach(b=>b.onclick=()=>{notify('appt','Consultation confirmed',`${v[0]} on ${b.dataset.slot}. You'll get a video link by email.`);(D.appts=D.appts||[]).unshift([v[0],b.dataset.slot]);saveD();closeModal();renderDash();toast('Consultation booked.')})}
+  else if(act==='ocr'){const d=D.docs.find(x=>x.id===i);showOcr(d)}
   else if(act==='dl'){const d=D.docs.find(x=>x.id===i);toast(`Downloading ${d.n}.`);downloadDoc(d).catch(err=>toast(err.message))}
   else if(act==='share'){const d=D.docs.find(x=>x.id===i);openModal(`<div class="mh"><h3 id="mTitle">Share ${esc(d.n)}</h3>${X}</div><form class="dz-form" id="shF"><label>Share with<select id="shW"><option>Adv. Rina Kusuma, S.H.</option><option>Notaris Hendra Gunawan, S.H., M.Kn.</option>${D.ben.map(b=>`<option>${esc(b[0])}</option>`).join('')}</select></label><label>Access ends<select id="shU"><option value="7">In 7 days</option><option value="30">In 30 days</option><option value="90">In 90 days</option></select></label><button class="btn" type="submit">Share securely</button></form>`);
     $('#shF').onsubmit=ev=>{ev.preventDefault();api(`/docs/${d.id}/shares`,{method:'POST',body:{recipient:$('#shW').value,days:+$('#shU').value}}).then(({share:x})=>{d.sh.push([x.recipient,'Until '+fmtDate(x.until),x.id]);closeModal();drawDocs();toast('Shared. You can revoke it in Privacy.')}).catch(err=>toast(err.message))}}
@@ -888,14 +896,14 @@ $('#dash').addEventListener('click',e=>{const t=e.target;
   else if(act==='dataCopy'){try{const u=URL.createObjectURL(new Blob([JSON.stringify({account:user,dashboard:D},null,2)],{type:'application/json'}));const l=document.createElement('a');l.href=u;l.download='le-insure-my-data.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}catch(err){}toast('Your data export is downloading.')}
   else if(act==='stmt')toast('Statement prepared. In the live app it downloads as a PDF.');
   else if(act==='dataFix')toast('Correction request sent. We reply within 3 working days.');
-  else if(act==='delAcc'){openModal(`<div class="mh"><h3 id="mTitle">Delete your account?</h3>${X}</div><p class="note" style="font-size:14.5px">Type DELETE to confirm. Your account and every document in LE-DOCS will be erased from this browser.</p><form class="dz-form" id="delF"><input id="delI" aria-label="Type DELETE" autocomplete="off"><button class="btn" type="submit">Delete permanently</button></form>`);
+  else if(act==='delAcc'){openModal(`<div class="mh"><h3 id="mTitle">Delete your account?</h3>${X}</div><p class="note" style="font-size:14.5px">Type DELETE to confirm. Your account and every document in LE-DOCS will be erased.</p><form class="dz-form" id="delF"><input id="delI" aria-label="Type DELETE" autocomplete="off"><button class="btn" type="submit">Delete permanently</button></form>`);
     $('#delF').onsubmit=ev=>{ev.preventDefault();if($('#delI').value.trim()!=='DELETE'){toast('Type DELETE in capitals to confirm.');return}
     api('/auth/me',{method:'DELETE'}).then(()=>{store.del('li-user');user=null;session=false;D=loadDash();closeModal();setTimeout(()=>{route('home');toast('Your account was deleted.')},260)}).catch(err=>toast(err.message))}}
 });
 
 /* start */
 syncNav();
-api('/auth/me').then(({user:u})=>{setUser(u);session=true}).catch(()=>{session=false}).finally(()=>{const h=location.hash.slice(1);route(VIEWS.includes(h)?h:'home',{silent:true})});
+api('/auth/me').then(({user:u})=>{setUser(u);session=true;D=loadDash()}).catch(()=>{session=false}).finally(()=>{const h=location.hash.slice(1);route(VIEWS.includes(h)?h:'home',{silent:true})});
 
 
 /* ---------- readiness check-up ---------- */
@@ -1551,7 +1559,7 @@ Log in	Masuk
 or continue with	atau lanjutkan dengan
 Don't have an account?	Belum punya akun?
 Register here	Daftar di sini
-Preview: your account is stored only in this browser. Passwords are kept only as a secure hash.	Pratinjau: akun Anda hanya disimpan di peramban ini. Kata sandi hanya disimpan sebagai hash yang aman.
+Preview: your account is stored in our database. Passwords are kept only as a secure hash.	Pratinjau: akun Anda disimpan di basis data kami. Kata sandi hanya disimpan sebagai hash yang aman.
 One place for your documents, your advocate and your family's plan.	Satu tempat untuk dokumen Anda, advokat Anda, dan rencana keluarga Anda.
 Start free with Le-Insure Basic	Mulai gratis dengan Le-Insure Basic
 Account	Akun
@@ -1571,7 +1579,7 @@ Create account	Buat akun
 Already have an account?	Sudah punya akun?
 Log in here	Masuk di sini
 Le-Insure is a technology platform. It does not underwrite insurance, provide legal advice or guarantee legal outcomes. Insurance products are provided by OJK-licensed insurance companies, legal services by partner advocates, and deeds, including wills, by partner notaries. LE-LEGACY does not replace a will.	Le-Insure adalah platform teknologi. Le-Insure tidak menanggung asuransi, tidak memberi nasihat hukum, dan tidak menjamin hasil hukum. Produk asuransi disediakan oleh perusahaan asuransi berizin OJK, layanan hukum oleh advokat mitra, dan akta, termasuk wasiat, oleh notaris mitra. LE-LEGACY tidak menggantikan wasiat.
-© 2026 Le-Insure · Innovation concept by Group 4, KIKD 2026, Vocational School, Universitas Indonesia. Preview site; your data is stored only in this browser.	© 2026 Le-Insure · Konsep inovasi oleh Kelompok 4, KIKD 2026, Sekolah Vokasi, Universitas Indonesia. Situs pratinjau; data Anda hanya disimpan di peramban ini.
+© 2026 Le-Insure · Innovation concept by Group 4, KIKD 2026, Vocational School, Universitas Indonesia. Preview site; sample data is marked as an example.	© 2026 Le-Insure · Konsep inovasi oleh Kelompok 4, KIKD 2026, Sekolah Vokasi, Universitas Indonesia. Situs pratinjau; data contoh ditandai sebagai contoh.
 Carry the risk and issue the policy	Menanggung risiko dan menerbitkan polis
 Le-Insure home	Beranda Le-Insure
 Switch to dark theme	Ganti ke tema gelap
@@ -2496,13 +2504,13 @@ The page with the owner and vehicle details.	Halaman yang berisi data pemilik da
 Front side of your BPJS card.	Sisi depan kartu BPJS Anda.
 PDF or a photo of the signed contract.	PDF atau foto kontrak yang sudah ditandatangani.
 PDF or a photo of the policy schedule.	PDF atau foto ikhtisar polis.
-Type DELETE to confirm. Your account and every document in LE-DOCS will be erased from this browser.	Ketik DELETE untuk mengonfirmasi. Akun Anda dan semua dokumen di LE-DOCS akan dihapus dari peramban ini.
+Type DELETE to confirm. Your account and every document in LE-DOCS will be erased.	Ketik DELETE untuk mengonfirmasi. Akun Anda dan semua dokumen di LE-DOCS akan dihapus.
 Available this week	Tersedia minggu ini
 Available today	Tersedia hari ini
 Next opening in 3 days	Jadwal berikutnya 3 hari lagi
 Fully booked this week	Penuh minggu ini
 Your consultations	Konsultasi Anda
-Files can be up to 15 MB.	Ukuran berkas maksimal 15 MB.
+Files can be up to 4 MB.	Ukuran berkas maksimal 4 MB.
 General information, not legal advice. A partner advocate can assess your situation.	Informasi umum, bukan nasihat hukum. Advokat mitra dapat menilai situasi Anda.
 Wages, contracts, termination or severance with an employer.	Upah, kontrak, PHK, atau pesangon dengan pemberi kerja.
 Write down the key dates, amounts and who you spoke to.	Catat tanggal penting, jumlah uang, dan siapa saja yang Anda hubungi.
@@ -2522,7 +2530,6 @@ Write down what was promised and what actually happened.	Catat apa yang dijanjik
 Any other legal question.	Pertanyaan hukum lainnya.
 Describe what happened in date order.	Jelaskan kejadiannya sesuai urutan tanggal.
 Keep every document or message that relates to it.	Simpan semua dokumen atau pesan yang berkaitan.
-This file is no longer stored in this browser.	Berkas ini sudah tidak tersimpan di peramban ini.
 This browser's storage is full. Remove a document first.	Penyimpanan peramban ini penuh. Hapus satu dokumen terlebih dahulu.
 `;
 /* ---------- language: EN / ID ---------- */

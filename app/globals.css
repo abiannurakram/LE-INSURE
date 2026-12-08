@@ -2242,3 +2242,15 @@ h2 { font-size: clamp(32px, 3.4vw, 40px); }
 .hc-dark .pg-faq .hc-a{color:var(--on-stage-muted)}
 .hc-dark .hc-a b{color:var(--on-stage)}
 .modal .hc-legal{margin-top:14px;max-height:min(60vh,560px);overflow-y:auto;overscroll-behavior:contain;padding-right:4px}
+
+/* ============================================================
+   11. LE-DOCS OCR data (pop-up after a photo upload and the OCR button on a document)
+   ============================================================ */
+.modal .ocr-w{margin-top:12px;max-height:min(60vh,520px);overflow-y:auto;overscroll-behavior:contain;padding-right:4px}
+.ocr-t{width:100%;border-collapse:collapse;font-size:15px}
+.ocr-t th,.ocr-t td{padding:9px 10px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}
+.ocr-t th{width:38%;color:var(--muted);font-weight:600}
+.ocr-t td{color:var(--text);overflow-wrap:anywhere}
+.ocr-raw{margin-top:14px}
+.ocr-raw summary{cursor:pointer;font-weight:600}
+.ocr-raw pre{margin-top:8px;padding:12px;border-radius:6px;background:var(--surface);color:var(--muted);font:13px/1.5 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
