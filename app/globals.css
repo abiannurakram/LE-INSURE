@@ -2256,10 +2256,10 @@ h2 { font-size: clamp(32px, 3.4vw, 40px); }
 .ocr-raw pre{margin-top:8px;padding:12px;border-radius:6px;background:var(--surface);color:var(--muted);font:13px/1.5 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
 
 /* ============================================================
-   12. QRIS checkout (dummy, advocate booking and Plus plan)
+   12. QRIS checkout (team's static QRIS, advocate booking and Plus plan)
    ============================================================ */
-.qris{display:flex;flex-direction:column;align-items:center;gap:6px;margin:14px auto 6px;padding:16px;max-width:260px;border:1.5px solid var(--border);border-radius:8px;background:#fff;color:#111}
+.qris{display:flex;flex-direction:column;align-items:center;gap:6px;margin:14px auto 6px;padding:16px;max-width:260px;border:1.5px solid var(--border);border-radius:8px;background:#fff;color:#111;text-align:center}
 .qris-h{font-weight:800;letter-spacing:.12em;font-size:15px}
-.qris svg{display:block;shape-rendering:crispEdges}
+.qris img{display:block;width:240px;max-width:100%;height:auto}
 .qris b{font-size:22px}
 .qris small{color:#555;font-size:12.5px}
