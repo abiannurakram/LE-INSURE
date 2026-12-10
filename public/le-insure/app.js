@@ -822,6 +822,20 @@ function drawDocs(){const el=$('#docList');if(!el)return;const q=($('#docQ').val
   el.innerHTML=rows.length?rows.map(d=>{const n=d.e?Math.ceil((new Date(d.e)-today)/864e5):null;return `<div class="dz-doc"><span class="ti">${IC(DOCCAT[d.c][2],18)}</span><span><b>${esc(d.n)}</b><small>${DOCCAT[d.c][0]} · ${d.s}${d.sh.length?` · shared with ${d.sh.length}`:''}</small></span>${n===null?chip('info','No expiry'):n<0?chip(false,'Expired'):n<=60?chip(false,`${n} days left`):chip(true,'Valid')}<span class="dz-da">${d.o?`<button type="button" class="ib" data-act="ocr" data-i="${d.id}" aria-label="${L('OCR data of','Data OCR')} ${esc(d.n)}" title="${L('OCR data','Data OCR')}">${IC('i-scan',17)}</button>`:''}<button type="button" class="ib" data-act="dl" data-i="${d.id}" aria-label="Download ${esc(d.n)}">${IC('i-down',17)}</button><button type="button" class="ib" data-act="share" data-i="${d.id}" aria-label="Share ${esc(d.n)}">${IC('i-share',17)}</button><button type="button" class="ib" data-act="deldoc" data-i="${d.id}" aria-label="Remove ${esc(d.n)}">${IC('i-plus',17)}</button></span></div>`}).join(''):`<p class="dz-m">No documents match.</p>`}
 function drawAdv(){const f=$('#advF').value,c=$('#advC').value;$('#advList').innerHTML=ADV.filter(a=>(!f||a[1]===f)&&(!c||a[2]===c)).map((a,i)=>`<div class="dz-card adv"><span class="dz-av">${initials(a[0].replace('Adv. ',''))}</span><div><b>${a[0]}</b><small>${a[1]} · ${a[2]} · ${a[4]} years</small><p>${chip(true,'Verified partner')} ${chip(a[5].startsWith('Fully')?'mid':'info',a[5])}</p></div><div class="adv-f"><span class="num">${rp(a[3])}</span><small>per 60-min consultation</small><button class="btn sm" data-act="book" data-i="${ADV.indexOf(a)}">Book</button></div></div>`).join('')||'<p class="dz-m">No advocates match these filters.</p>'}
 function notify(t,h,b){D.notifs.unshift({id:Date.now(),t,h,b,at:addDays(0),r:false})}
+/* QRIS checkout. shortcut: dummy QRIS, the code is a decorative pattern that cannot be scanned and "I have paid" always succeeds;
+   replace with the payment partner's dynamic QRIS string and its payment webhook before taking real money. */
+function qrSvg(seed){const N=25;let s=seed>>>0||7,d='';
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const c=[[0,0],[N-7,0],[0,N-7]].find(([a,b])=>x>=a-1&&x<=a+7&&y>=b-1&&y<=b+7);let on;
+    if(c){const dx=x-c[0],dy=y-c[1];on=dx>=0&&dx<7&&dy>=0&&dy<7&&(dx%6===0||dy%6===0||(dx>1&&dx<5&&dy>1&&dy<5))}else{s=(s*1103515245+12345)>>>0;on=(s>>>16)&1}
+    if(on)d+=`M${x} ${y}h1v1h-1z`}
+  return `<svg viewBox="-2 -2 ${N+4} ${N+4}" width="208" height="208" role="img" aria-label="Sample QRIS code"><rect x="-2" y="-2" width="${N+4}" height="${N+4}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`}
+function payQris(amount,what,done){const ref='LI-'+Date.now().toString(36).toUpperCase();
+  openModal(`<div class="mh"><h3 id="mTitle">Pay with QRIS</h3>${X}</div><p class="note" style="font-size:14.5px">${esc(what)}</p>
+  <div class="qris"><span class="qris-h">QRIS</span>${qrSvg(Date.now()+amount)}<b class="num">${rp(amount)}</b><small>Le-Insure · ${ref}</small></div>
+  <p class="note" style="font-size:14px;text-align:center">Scan with any bank or e-wallet app that supports QRIS.</p>
+  <div class="dz-acts" style="justify-content:center"><button type="button" class="btn" id="qrisOk">I have paid (simulation)</button><button type="button" class="btn ghost x">Cancel</button></div>
+  <p class="mhint">Sample QRIS for this preview: the code cannot be scanned and no money is taken.</p>`);
+  $('#qrisOk').onclick=()=>{closeModal();done(ref)}}
 function renderDash(){
   if(!user)return;drawNav();
   const el=$('#dash');el.innerHTML=`<div class="tabpanel" data-tab="${tab}">${(TABS[tab]||TABS.home)()}</div>`;
@@ -859,7 +873,9 @@ $('#dash').addEventListener('click',e=>{const t=e.target;
   const g=t.closest('[data-go]');if(g){dzGo(g.dataset.go,g.dataset.case||g.dataset.sub||'');return}
   const tg=t.closest('[data-tog]');if(tg){const k=tg.dataset.tog,on=tg.getAttribute('aria-checked')!=='true';tg.setAttribute('aria-checked',on);
     if(k==='em')D.em.on=on;else if(k.startsWith('rem:')){const d=D.docs.find(x=>x.id===k.slice(4));d.rem=on;api(`/docs/${d.id}`,{method:'PATCH',body:{remind:on}}).catch(err=>{d.rem=!on;tg.setAttribute('aria-checked',!on);toast(err.message)})}else if(k.startsWith('n:'))D.nset[k.slice(2)]=on;else if(k.startsWith('p:'))D.priv[k.slice(2)]=on;saveD();return}
-  const pl=t.closest('[data-plan]');if(pl){D.plan=pl.dataset.plan;saveD();renderDash();toast(`Previewing Le-Insure ${D.plan}.`);return}
+  const pl=t.closest('[data-plan]');if(pl){const p=pl.dataset.plan;
+    if(p==='Plus'&&D.plan!=='Plus'){payQris(29000,'Le-Insure Plus · 1 month',()=>{D.plan='Plus';D.tx.unshift({id:Date.now(),at:addDays(0),n:'Le-Insure Plus membership',c:'Platform',a:-29000,st:'Paid'});saveD();renderDash();toast('Payment received. You are now on Le-Insure Plus.')});return}
+    D.plan=p;saveD();renderDash();toast(`Previewing Le-Insure ${D.plan}.`);return}
   const si=t.closest('[data-sit]');if(si){D.sit[si.dataset.sit]=!D.sit[si.dataset.sit];saveD();renderDash();return}
   const ck=t.closest('[data-chk]');if(ck){D.chk[ck.dataset.chk]=!D.chk[ck.dataset.chk];saveD();renderDash();return}
   const dc=t.closest('[data-dcat]');if(dc){sub=dc.dataset.dcat;renderDash();return}
@@ -880,7 +896,10 @@ $('#dash').addEventListener('click',e=>{const t=e.target;
   else if(act==='lppWait'){D.lppWait=!D.lppWait;if(D.lppWait)notify('policy','You joined the Legal Protection Plan waitlist','We will tell you when policies open in 2028.');saveD();renderDash()}
   else if(act==='readAll'){D.notifs.forEach(n=>n.r=true);saveD();renderDash()}
   else if(act==='book'){const v=ADV[+i];openModal(`<div class="mh"><h3 id="mTitle">Book ${esc(v[0])}</h3>${X}</div><p class="note" style="font-size:14.5px">${v[1]} · ${rp(v[3])} advocate fee + Rp25,000 platform fee</p><div class="dz-slots">${[1,2,3].flatMap(d=>['10:00','14:00'].map(h=>`<button type="button" data-slot="${fmtDate(addDays(d))} ${h}">${fmtDate(addDays(d))}<b>${h}</b></button>`)).join('')}</div><p class="mhint">Preview: no payment is taken.</p>`);
-    $$('[data-slot]',modal).forEach(b=>b.onclick=()=>{notify('appt','Consultation confirmed',`${v[0]} on ${b.dataset.slot}. You'll get a video link by email.`);(D.appts=D.appts||[]).unshift([v[0],b.dataset.slot]);saveD();closeModal();renderDash();toast('Consultation booked.')})}
+    $$('[data-slot]',modal).forEach(b=>b.onclick=()=>{const slot=b.dataset.slot;payQris(v[3]+25000,`${v[0]} · ${slot}`,()=>{
+      notify('appt','Consultation confirmed',`${v[0]} on ${slot}. You'll get a video link by email.`);(D.appts=D.appts||[]).unshift([v[0],slot]);
+      D.tx.unshift({id:Date.now(),at:addDays(0),n:`Consultation · ${v[0]}`,c:'Advocates',a:-v[3],st:'Paid'},{id:Date.now()+1,at:addDays(0),n:'Le-Insure platform fee',c:'Platform',a:-25000,st:'Paid'});
+      saveD();renderDash();toast('Payment received. Consultation booked.')})})}
   else if(act==='ocr'){const d=D.docs.find(x=>x.id===i);showOcr(d)}
   else if(act==='dl'){const d=D.docs.find(x=>x.id===i);toast(`Downloading ${d.n}.`);downloadDoc(d).catch(err=>toast(err.message))}
   else if(act==='share'){const d=D.docs.find(x=>x.id===i);openModal(`<div class="mh"><h3 id="mTitle">Share ${esc(d.n)}</h3>${X}</div><form class="dz-form" id="shF"><label>Share with<select id="shW"><option>Adv. Rina Kusuma, S.H.</option><option>Notaris Hendra Gunawan, S.H., M.Kn.</option>${D.ben.map(b=>`<option>${esc(b[0])}</option>`).join('')}</select></label><label>Access ends<select id="shU"><option value="7">In 7 days</option><option value="30">In 30 days</option><option value="90">In 90 days</option></select></label><button class="btn" type="submit">Share securely</button></form>`);
@@ -1912,6 +1931,14 @@ Fees are illustrative and go to the advocate in full. Le-Insure charges a Rp25,0
 Field	Bidang
 City	Kota
 Preview: no payment is taken.	Pratinjau: tidak ada pembayaran yang ditarik.
+Pay with QRIS	Bayar dengan QRIS
+Scan with any bank or e-wallet app that supports QRIS.	Pindai dengan aplikasi bank atau dompet digital apa pun yang mendukung QRIS.
+I have paid (simulation)	Saya sudah bayar (simulasi)
+Sample QRIS for this preview: the code cannot be scanned and no money is taken.	Contoh QRIS untuk pratinjau: kode ini tidak bisa dipindai dan tidak ada uang yang ditarik.
+Le-Insure Plus · 1 month	Le-Insure Plus · 1 bulan
+Le-Insure Plus membership	Keanggotaan Le-Insure Plus
+Payment received. You are now on Le-Insure Plus.	Pembayaran diterima. Anda kini memakai Le-Insure Plus.
+Payment received. Consultation booked.	Pembayaran diterima. Konsultasi dipesan.
 Cover for legal costs	Perlindungan biaya hukum
 Issued by an OJK-licensed insurance partner, who also decides claims.	Diterbitkan oleh mitra asuransi berizin OJK, yang juga memutuskan klaim.
 Protection status	Status perlindungan

@@ -46,7 +46,13 @@ export async function readPhoto(type: DocType, data: Buffer): Promise<{ text: st
   const { width = 0, height = 0 } = await sharp(upright).metadata();
   if (Math.min(width, height) < 400) return { problem: "The photo is too small. Move closer so the document fills the frame." };
 
-  const w = await ocr();
+  // A worker that crashes on start never settles its promise, so give up after 25 s instead of hitting the 60 s function limit.
+  let timer: NodeJS.Timeout | undefined;
+  const w = await Promise.race([ocr(), new Promise<null>((ok) => (timer = setTimeout(ok, 25_000, null)))]).finally(() => clearTimeout(timer));
+  if (!w) {
+    worker = null;
+    return { problem: "We could not read the photo right now. Please try again in a minute." };
+  }
   for (const angle of [0, 90, 270]) {
     const img = await sharp(upright).rotate(angle).greyscale().normalize().resize({ width: 1800 }).png().toBuffer();
     const { data: out } = await w.recognize(img, { rotateAuto: true });
