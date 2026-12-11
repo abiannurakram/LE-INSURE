@@ -827,10 +827,11 @@ function notify(t,h,b){D.notifs.unshift({id:Date.now(),t,h,b,at:addDays(0),r:fal
    under a Le-Insure merchant account before the public pays. */
 function payQris(amount,what,done){
   openModal(`<div class="mh"><h3 id="mTitle">Pay with QRIS</h3>${X}</div><p class="note" style="font-size:14.5px">${esc(what)}</p>
-  <div class="qris"><span class="qris-h">QRIS</span><img src="/le-insure/qris.jpg" width="240" height="240" alt="QRIS code, recipient DZAMAR WIDIANTO PUTRA"><small>Type this amount in your app</small><b class="num">${rp(amount)}</b><small>Recipient: DZAMAR WIDIANTO PUTRA</small></div>
-  <p class="note" style="font-size:14px;text-align:center">Scan with any bank or e-wallet app that supports QRIS.</p>
-  <div class="dz-acts" style="justify-content:center"><button type="button" class="btn" id="qrisOk">I have paid</button><button type="button" class="btn ghost x">Cancel</button></div>
-  <p class="mhint">Internal team test: this QRIS is real and the money goes to a team member's account. Do not pay unless you are on the Le-Insure team.</p>`);
+  <div class="qris"><img src="/le-insure/qris.jpg" width="240" height="240" alt="QRIS code, recipient DZAMAR WIDIANTO PUTRA">
+   <p class="qris-l">Total to pay</p><p class="qris-amt num">${rp(amount)}</p><p class="qris-to">Recipient: DZAMAR WIDIANTO PUTRA</p></div>
+  <ol class="qris-steps"><li>Open any bank or e-wallet app that supports QRIS.</li><li>Scan the code above.</li><li>Type the exact amount shown, then pay.</li></ol>
+  <div class="dz-acts qris-acts"><button type="button" class="btn" id="qrisOk">I have paid</button><button type="button" class="btn ghost x">Cancel</button></div>
+  <p class="mhint qris-warn">Internal team test: this QRIS is real and the money goes to a team member's account. Do not pay unless you are on the Le-Insure team.</p>`);
   $('#qrisOk').onclick=()=>{closeModal();done()}}
 function renderDash(){
   if(!user)return;drawNav();
@@ -1928,9 +1929,11 @@ Field	Bidang
 City	Kota
 Preview: no payment is taken.	Pratinjau: tidak ada pembayaran yang ditarik.
 Pay with QRIS	Bayar dengan QRIS
-Scan with any bank or e-wallet app that supports QRIS.	Pindai dengan aplikasi bank atau dompet digital apa pun yang mendukung QRIS.
 I have paid	Saya sudah bayar
-Type this amount in your app	Ketik nominal ini di aplikasi Anda
+Total to pay	Total pembayaran
+Open any bank or e-wallet app that supports QRIS.	Buka aplikasi bank atau dompet digital apa pun yang mendukung QRIS.
+Scan the code above.	Pindai kode di atas.
+Type the exact amount shown, then pay.	Ketik nominal persis seperti yang tertera, lalu bayar.
 Recipient: DZAMAR WIDIANTO PUTRA	Penerima: DZAMAR WIDIANTO PUTRA
 Internal team test: this QRIS is real and the money goes to a team member's account. Do not pay unless you are on the Le-Insure team.	Uji coba internal tim: QRIS ini asli dan uangnya masuk ke rekening anggota tim. Jangan membayar kecuali Anda anggota tim Le-Insure.
 Internal test: after you pick a time, you pay with a real QRIS.	Uji coba internal: setelah memilih jam, Anda membayar dengan QRIS asli.

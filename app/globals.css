@@ -2258,8 +2258,13 @@ h2 { font-size: clamp(32px, 3.4vw, 40px); }
 /* ============================================================
    12. QRIS checkout (team's static QRIS, advocate booking and Plus plan)
    ============================================================ */
-.qris{display:flex;flex-direction:column;align-items:center;gap:6px;margin:14px auto 6px;padding:16px;max-width:260px;border:1.5px solid var(--border);border-radius:8px;background:#fff;color:#111;text-align:center}
-.qris-h{font-weight:800;letter-spacing:.12em;font-size:15px}
-.qris img{display:block;width:240px;max-width:100%;height:auto}
-.qris b{font-size:22px}
-.qris small{color:#555;font-size:12.5px}
+.qris{display:flex;flex-direction:column;align-items:center;margin:16px auto 0;padding:18px 18px 16px;max-width:280px;border:1.5px solid var(--border);border-radius:8px;background:#fff;color:#111;text-align:center}
+.qris img{display:block;width:240px;max-width:100%;height:auto;margin:0 auto 12px}
+.qris p{margin:0}
+.qris-l{font-size:12.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#555}
+.qris .qris-amt{margin:2px 0 8px;font-size:26px;font-weight:800;line-height:1.2;color:#111}
+.qris-to{padding-top:8px;border-top:1px solid #e5e5e5;width:100%;font-size:13px;line-height:1.4;color:#333}
+.qris-steps{max-width:340px;margin:16px auto 0;padding-left:20px;font-size:14px;line-height:1.55;color:var(--muted)}
+.qris-steps li+li{margin-top:2px}
+.qris-acts{justify-content:center;margin-top:16px}
+.qris-warn{max-width:420px;margin:12px auto 0;text-align:center}
